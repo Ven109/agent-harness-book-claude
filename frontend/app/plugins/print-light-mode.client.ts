@@ -16,9 +16,19 @@ export default defineNuxtPlugin(() => {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
 
   const html = document.documentElement
+  let isPrinting = false
   let stashedDark = false
 
+  // `enterPrint` / `exitPrint` each need to run exactly once per print
+  // cycle. Both `beforeprint` and the `matchMedia('print')` change event
+  // fire when the dialog opens, so without the `isPrinting` guard the
+  // second `enterPrint` call would re-read the DOM after we'd already
+  // stripped `.dark`, clobber `stashedDark` to `false`, and the restore
+  // path would no-op — leaving the page stuck in light mode after the
+  // user dismisses the print preview.
   const enterPrint = () => {
+    if (isPrinting) return
+    isPrinting = true
     stashedDark = html.classList.contains('dark')
     if (stashedDark) {
       html.classList.remove('dark')
@@ -27,6 +37,8 @@ export default defineNuxtPlugin(() => {
   }
 
   const exitPrint = () => {
+    if (!isPrinting) return
+    isPrinting = false
     if (stashedDark) {
       html.classList.remove('light')
       html.classList.add('dark')

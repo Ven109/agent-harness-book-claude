@@ -5,7 +5,11 @@ const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
 </script>
 
 <template>
-  <UHeader title="Building an AI Agent Harness" to="/">
+  <UHeader
+    title="Building an AI Agent Harness"
+    to="/"
+    class="print:hidden"
+  >
     <template #right>
       <UColorModeButton />
     </template>

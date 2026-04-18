@@ -24,25 +24,29 @@ useSeoMeta({
 <template>
   <UPage v-if="page">
     <template #left>
-      <SidebarNav />
+      <div class="print:hidden">
+        <SidebarNav />
+      </div>
     </template>
 
     <template #right>
-      <UContentToc
-        v-if="page.body?.toc?.links?.length"
-        title="On this page"
-        :links="page.body.toc.links"
-        highlight
-      />
+      <div class="print:hidden">
+        <UContentToc
+          v-if="page.body?.toc?.links?.length"
+          title="On this page"
+          :links="page.body.toc.links"
+          highlight
+        />
+      </div>
     </template>
 
 
     <UPageBody>
       <ContentRenderer :value="page" />
 
-      <USeparator v-if="surround?.length" class="my-8" />
+      <USeparator v-if="surround?.length" class="my-8 print:hidden" />
 
-      <UContentSurround :surround="surround ?? undefined" />
+      <UContentSurround :surround="surround ?? undefined" class="print:hidden" />
     </UPageBody>
   </UPage>
 </template>

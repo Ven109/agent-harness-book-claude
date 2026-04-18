@@ -23,6 +23,18 @@
     color-scheme: light;
   }
 
+  /* Hide navigation chrome on print — header, sidebar, TOC, prev/next.
+     Components are already marked `print:hidden` at their use sites;
+     these selectors are the safety net for Nuxt UI v4 components that
+     don't reliably forward their class prop to their root element. */
+  header,
+  nav,
+  aside,
+  [class*="UContentToc"],
+  [class*="UContentSurround"] {
+    display: none !important;
+  }
+
   /* Fallback: if the plugin didn't run, still give the page a legible
      white background and dark text at the body level. Nuxt UI tokens
      inside `.dark` will still misrender, but at least the page won't

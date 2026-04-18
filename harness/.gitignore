@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# uv / venv
+.venv/
+uv.lock
+
+# Build artefacts
+dist/
+build/
+*.egg-info/
+
+# Scratchpad + local checkpoints
+.scratchpad*/
+*.db
+*.sqlite
+*.sqlite3
+
+# OTel exports
+traces/

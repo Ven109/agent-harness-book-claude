@@ -1,0 +1,7 @@
+# OS
+.DS_Store
+.fleet
+.idea
+.vscode/
+
+# See also frontend/.gitignore and harness/.gitignore for stack-specific rules.

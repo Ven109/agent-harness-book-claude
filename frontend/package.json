@@ -1,0 +1,20 @@
+{
+  "name": "agent-harness-book",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "@nuxt/content": "^3",
+    "@nuxt/ui": "^4",
+    "better-sqlite3": "^12",
+    "nuxt": "^4",
+    "vue": "latest",
+    "vue-router": "latest"
+  }
+}

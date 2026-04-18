@@ -2,3 +2,54 @@
 @import "@nuxt/ui";
 
 @source "../../../content/**/*.md";
+
+/* -----------------------------------------------------------------
+ * Print: always light, regardless of site theme.
+ *
+ * The `print-light-mode.client.ts` plugin strips the `.dark` class
+ * from <html> during print and restores it after — that's what does
+ * the real work, because it un-applies every Tailwind `dark:*`
+ * utility and every Nuxt UI v4 dark token in one move.
+ *
+ * The rules below are the belt-and-braces fallback: they cover the
+ * no-JS and SSR-PDF cases where the plugin can't run, and they drop
+ * a couple of print-hostile styles (shadows, glows) that even a
+ * correctly-themed light printout doesn't benefit from.
+ * ----------------------------------------------------------------- */
+@media print {
+  /* Browser-level scheme. Flips form control + scrollbar defaults. */
+  :root,
+  html.dark {
+    color-scheme: light;
+  }
+
+  /* Fallback: if the plugin didn't run, still give the page a legible
+     white background and dark text at the body level. Nuxt UI tokens
+     inside `.dark` will still misrender, but at least the page won't
+     print as a solid black rectangle. */
+  html.dark,
+  html.dark body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  /* Shiki dual-theme code blocks: pick the light variant. Nuxt Content
+     v3 emits inline styles with --shiki-light / --shiki-dark; under
+     .dark the dark variant wins, so we force the light one back. */
+  html.dark pre,
+  html.dark pre *,
+  html.dark code,
+  html.dark code * {
+    color: var(--shiki-light) !important;
+    background-color: var(--shiki-light-bg) !important;
+  }
+
+  /* Kill print-hostile chrome regardless of theme. Box shadows and
+     text shadows print as ink-heavy halos on paper. */
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+}

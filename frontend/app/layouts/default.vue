@@ -11,6 +11,23 @@ const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
     class="print:hidden"
   >
     <template #right>
+      <UButton
+        to="/print"
+        icon="i-lucide-printer"
+        color="neutral"
+        variant="ghost"
+        label="Print book"
+        class="hidden sm:inline-flex"
+        aria-label="Print entire book"
+      />
+      <UButton
+        to="/print"
+        icon="i-lucide-printer"
+        color="neutral"
+        variant="ghost"
+        class="sm:hidden"
+        aria-label="Print entire book"
+      />
       <UColorModeButton />
     </template>
 

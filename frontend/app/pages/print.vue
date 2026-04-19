@@ -14,12 +14,17 @@
 
 const route = useRoute()
 
-// All chapter pages, sorted by file path so they appear in 01→22 order.
+// All chapter pages, sorted by raw filename stem (which preserves the
+// numeric `01.`, `02.`, ..., `22.` prefix Nuxt Content strips from the
+// public URL). Sorting by `path` instead would give alphabetical order
+// by the slug-after-strip — "messages-" before "minimum-" before
+// "scratchpad" — which is not the chapter order we want.
+//
 // The content collection (content.config.ts) already excludes
 // overview/appendices/research/editorial, so this naturally returns only
 // the book's main content plus the index — we filter the index out below.
 const { data: pages } = await useAsyncData('print-book-pages', () =>
-  queryCollection('content').order('path', 'ASC').all()
+  queryCollection('content').order('stem', 'ASC').all()
 )
 
 const chapters = computed(() =>

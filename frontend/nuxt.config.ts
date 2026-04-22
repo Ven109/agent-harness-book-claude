@@ -7,6 +7,17 @@ export default defineNuxtConfig({
     '@nuxt/content'
   ],
   css: ['~/assets/css/main.css'],
+  app: {
+    baseURL: process.env.NUXT_APP_BASE_URL || '/',
+    buildAssetsDir: 'assets',
+  },
+  nitro: {
+    prerender: {
+      crawlLinks: true,
+      routes: ['/'],
+      failOnError: false,
+    },
+  },
   content: {
     build: {
       markdown: {

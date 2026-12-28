@@ -112,9 +112,11 @@ class Plan:
     def all_postconditions_satisfied(self) -> bool:
         return all(pc.satisfied for pc in self.postconditions)
 
+    # snippet: plan_gate
     def is_ready_to_finalize(self) -> bool:
         """The gate. Every step terminal AND every postcondition satisfied."""
         return self.all_steps_terminal() and self.all_postconditions_satisfied()
+    # endsnippet
 
     def to_render(self) -> str:
         """Markdown-ish render the model can read back."""

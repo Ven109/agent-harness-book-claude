@@ -16,8 +16,10 @@ UNTRUSTED_SYSTEM_RULE = (
 )
 
 
+# snippet: label_untrusted
 def label_untrusted(content: str, source: str) -> str:
     """Wrap external text, and stop it from closing the wrapper itself."""
     safe = _CLOSING.sub("[closing tag removed]", content)
     name = re.sub(r"[^\w.:-]", "_", source)
     return f'<untrusted_content source="{name}">\n{safe}\n</untrusted_content>'
+# endsnippet

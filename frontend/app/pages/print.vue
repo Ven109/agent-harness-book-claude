@@ -7,29 +7,15 @@
  * hidden chrome) applies here exactly like on any other page, so the user
  * gets a clean single-PDF export without having to visit each chapter.
  *
- * Navigation entry: the "Print book" button in the header (layouts/default.vue).
+ * Navigation entry: the link in the footer (layouts/default.vue).
  * If the auto-trigger doesn't fire (JS disabled, headless PDF generator),
  * the manual "Open print dialog" button on the in-page header is the fallback.
  */
 
 const route = useRoute()
 
-// All chapter pages, sorted by raw filename stem (which preserves the
-// numeric `01.`, `02.`, ..., `22.` prefix Nuxt Content strips from the
-// public URL). Sorting by `path` instead would give alphabetical order
-// by the slug-after-strip — "messages-" before "minimum-" before
-// "scratchpad" — which is not the chapter order we want.
-//
-// The content collection (content.config.ts) already excludes
-// overview/appendices/research/editorial, so this naturally returns only
-// the book's main content plus the index — we filter the index out below.
-const { data: pages } = await useAsyncData('print-book-pages', () =>
-  queryCollection('content').order('stem', 'ASC').all()
-)
-
-const chapters = computed(() =>
-  (pages.value ?? []).filter((p) => p.path?.startsWith('/chapters/'))
-)
+const { data: chapters } = await useAsyncData('print-chapters', () =>
+  queryCollection('chapters').order('number', 'ASC').all())
 
 const shouldAutoPrint = computed(() => route.query.autoprint !== '0')
 
@@ -61,8 +47,8 @@ useSeoMeta({
     <div class="max-w-3xl mx-auto px-6 py-8 print:hidden">
       <h1 class="text-2xl font-bold mb-2">Print entire book</h1>
       <p class="text-muted mb-4">
-        All {{ chapters.length }} chapters rendered together for a single-PDF
-        export. The print dialog should open automatically; if it doesn't,
+        All {{ chapters?.length }} chapters rendered together for a single-PDF
+        export. Labs are left out. The print dialog should open automatically; if it doesn't,
         or you dismissed it and want it back:
       </p>
       <UButton
@@ -82,8 +68,8 @@ useSeoMeta({
          the PDF on print. -->
     <section class="print-cover max-w-3xl mx-auto px-6 py-16 text-center">
       <h1 class="text-4xl font-bold mb-4">Building an AI Agent Harness</h1>
-      <p class="text-xl text-muted mb-2">From Scratch — in 22 chapters</p>
-      <p class="text-sm text-muted mt-16">{{ chapters.length }} chapters · {{ new Date().toLocaleDateString() }}</p>
+      <p class="text-xl text-muted mb-2">From Scratch. Second edition</p>
+      <p class="text-sm text-muted mt-16">{{ chapters?.length }} chapters, prices as of {{ pricesAsOf }}</p>
     </section>
 
     <!-- All chapters rendered in sequence. Each is wrapped in a
@@ -95,6 +81,8 @@ useSeoMeta({
         :key="chapter.path"
         class="print-chapter"
       >
+        <h1 class="text-3xl font-bold mb-2">{{ chapter.number }}. {{ chapter.title }}</h1>
+        <p class="text-muted mb-6">{{ chapter.description }}</p>
         <ContentRenderer :value="chapter" />
       </article>
     </div>

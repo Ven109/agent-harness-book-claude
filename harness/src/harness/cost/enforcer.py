@@ -81,6 +81,7 @@ class BudgetEnforcer:
         """What the tightest cap in the chain still allows."""
         return min(b.max_usd - b.spent_usd - b.reserved_usd for b in self.chain())
 
+    # snippet: reserve
     async def reserve(
         self, model: str, input_tokens: int, max_output_tokens: int, provider: str = ""
     ) -> float:
@@ -102,6 +103,7 @@ class BudgetEnforcer:
         for budget in self.chain():
             budget.reserved_usd += amount
         return amount
+    # endsnippet
 
     def release(self, reservation: float) -> None:
         """Drop a reservation whose call failed before it was billed."""

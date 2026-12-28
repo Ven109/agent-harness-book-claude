@@ -29,6 +29,7 @@ from .client import MCPClient, MCPTool
 DEFAULT_SIDE_EFFECTS: frozenset[SideEffect] = frozenset({"network", "mutate"})
 
 
+# snippet: mcp_side_effects
 def _side_effects_from_annotations(
     annotations: object,
 ) -> frozenset[SideEffect] | None:
@@ -42,6 +43,7 @@ def _side_effects_from_annotations(
     if get("read_only_hint", False) or get("readOnlyHint", False):
         return frozenset({"read", "network"})
     return frozenset({"network", "mutate"})
+# endsnippet
 
 
 def wrap_mcp_tools(

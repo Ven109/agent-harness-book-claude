@@ -77,6 +77,7 @@ def always_deny() -> Policy:
     return _check
 
 
+# snippet: by_side_effect
 def by_side_effect(
     read: Decision = "allow",
     write: Decision = "ask",
@@ -112,6 +113,7 @@ def by_side_effect(
         return PermissionOutcome(d, f"side-effect {src!r} -> {d}")
 
     return _check
+# endsnippet
 
 
 def path_allowlist(allowed_dirs: list[str | Path]) -> Policy:

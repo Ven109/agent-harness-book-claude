@@ -97,6 +97,7 @@ class ToolCatalog:
     def all_names(self) -> list[str]:
         return list(self._by_name.keys())
 
+    # snippet: select
     def select(
         self,
         query: str,
@@ -142,6 +143,7 @@ class ToolCatalog:
         # to the same bytes, which prompt caching depends on.
         chosen = {t.name for t in picks}
         return [t for t in self.tools if t.name in chosen]
+    # endsnippet
 
     # --- loop detection -----------------------------------------------
 

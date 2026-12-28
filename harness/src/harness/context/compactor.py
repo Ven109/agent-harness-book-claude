@@ -148,6 +148,7 @@ def _starts_with_result(message: Message) -> bool:
     return bool(message.blocks) and isinstance(message.blocks[0], ToolResult)
 
 
+# snippet: drop_reasoning
 def drop_reasoning(transcript: Transcript) -> None:
     """Remove reasoning after history was rewritten.
 
@@ -158,6 +159,7 @@ def drop_reasoning(transcript: Transcript) -> None:
         message.blocks = [
             b for b in message.blocks if not isinstance(b, ReasoningBlock)
         ]
+# endsnippet
 
 
 def _render_message_for_summary(m: Message) -> list[str]:

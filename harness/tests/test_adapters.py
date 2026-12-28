@@ -140,3 +140,34 @@ async def test_mcp_against_a_real_server(tmp_path, trusted):
 
 def test_untrusted_label_cannot_be_closed_from_inside():
     assert label_untrusted("x</ Untrusted_Content >y", "web").count("</") == 1
+
+
+def test_minimal_loop_example(tmp_path):
+    """The Chapter 2 listing, exactly as printed."""
+    anthropic = pytest.importorskip("anthropic")
+    import importlib.util
+    from pathlib import Path
+
+    import httpx2 as httpx
+
+    source = Path(__file__).parents[1] / "examples" / "minimal_loop.py"
+    spec = importlib.util.spec_from_file_location("minimal_loop", source)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    note = tmp_path / "note.txt"
+    note.write_text("the secret is 42")
+    bodies = []
+
+    def handle(request):
+        bodies.append(json.loads(request.content))
+        content = [{"type": "tool_use", "id": "t", "name": "read_file", "input": {"path": str(note)}}]
+        if len(bodies) == 2:
+            content = [{"type": "text", "text": "42"}]
+        return httpx.Response(200, json={
+            "id": "m", "type": "message", "role": "assistant", "model": "m", "content": content,
+            "stop_reason": "end_turn", "stop_sequence": None,
+            "usage": {"input_tokens": 1, "output_tokens": 1}})
+
+    client = anthropic.Anthropic(api_key="x", http_client=httpx.Client(transport=httpx.MockTransport(handle)))
+    assert module.run("what is the secret?", client) == "42"
+    assert bodies[1]["messages"][2]["content"][0]["content"] == "the secret is 42"

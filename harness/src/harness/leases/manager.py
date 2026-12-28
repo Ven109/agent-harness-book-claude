@@ -51,6 +51,7 @@ class LeaseManager:
     _leases: dict[str, Lease] = field(default_factory=dict)
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
+    # snippet: lease_acquire
     async def acquire(
         self,
         resource: str,
@@ -76,6 +77,7 @@ class LeaseManager:
             )
             self._leases[resource] = lease
             return lease
+    # endsnippet
 
     async def release(self, lease: Lease) -> None:
         """Release `lease`. Silent no-op if the token doesn't match (the

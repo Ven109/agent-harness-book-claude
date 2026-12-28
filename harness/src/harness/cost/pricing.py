@@ -53,6 +53,7 @@ class Price:
             return self.long_context
         return self
 
+    # snippet: price_cost
     def cost(self, usage: Usage) -> float:
         p = self.for_prompt(usage.input_tokens)
         write_rate = p.cache_write or p.input
@@ -62,6 +63,7 @@ class Price:
             + usage.cache_write_tokens * write_rate
             + usage.output_tokens * p.output
         ) / 1_000_000
+    # endsnippet
 
     def worst_case(self, input_tokens: int, max_output_tokens: int) -> float:
         """Upper bound for a call that has not happened yet."""

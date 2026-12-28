@@ -47,6 +47,7 @@ You are a conversation summarizer for an AI agent session.
 Your job is to condense the provided conversation into a brief summary that
 preserves:
 - Key facts discovered (files read, values computed, decisions made).
+- What was checked, and separately what is only suspected.
 - Open questions and in-progress subtasks.
 - Which tools have been called and what they returned, in sequence.
 - Any user-expressed preferences or constraints.

@@ -5,7 +5,7 @@ const track = ref(0)
 const inTrack = (n: number) => tracks[track.value]!.chapters.includes(n)
 const next = computed(() => chapters.value.find(c => inTrack(c.number) && !state.value.read.includes(c.path)) ?? chapters.value[0])
 const done = computed(() => chapters.value.filter(c => inTrack(c.number) && state.value.read.includes(c.path)).length)
-useSeoMeta({ title: bookTitle, description: 'A hands-on book about the software around the model: loop, tools, context, permissions and cost. 21 chapters, each with an interactive lab.', ogTitle: bookTitle })
+useSeoMeta({ title: bookTitle, description: 'A hands-on book about the software around the model: loop, tools, context, permissions and cost. 22 chapters with runnable Python and interactive labs.', ogTitle: bookTitle })
 </script>
 
 <template>
@@ -14,7 +14,7 @@ useSeoMeta({ title: bookTitle, description: 'A hands-on book about the software 
       <UContainer class="py-12 lg:py-16 grid lg:grid-cols-[5fr_7fr] gap-10 items-center">
         <div>
           <h1 class="text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight text-highlighted">Build the loop around the model</h1>
-          <p class="text-lg text-toned mt-5 max-w-prose">An agent is a model in a loop. Everything that makes it useful, safe and affordable is the harness you put around it. This book builds one in Python, from an empty file to production.</p>
+          <p class="text-lg text-toned mt-5 max-w-prose">An agent is a model in a loop. Everything that makes it useful, safe and affordable is the harness you put around it. This book builds one in Python, from an empty file to production, and every script in it runs without an API key.</p>
           <div class="flex flex-wrap gap-3 mt-7">
             <UButton size="xl" :to="next?.path" trailing-icon="i-lucide-arrow-right" :label="state.read.length ? `Continue with chapter ${next?.number}` : 'Start with chapter 1'" />
             <UButton size="xl" to="/labs" color="neutral" variant="outline" label="Play with the labs" />
@@ -50,7 +50,7 @@ useSeoMeta({ title: bookTitle, description: 'A hands-on book about the software 
 
     <UContainer class="pb-6">
       <h2 class="text-3xl font-bold text-highlighted">What would yours cost?</h2>
-      <p class="text-muted mt-2 max-w-prose">The most common surprise in production. Chapters 18 to 20 explain every number in here.</p>
+      <p class="text-muted mt-2 max-w-prose">The most common surprise in production. Chapters 7, 19 and 20 explain every number in here.</p>
       <CostCalculator />
     </UContainer>
   </div>

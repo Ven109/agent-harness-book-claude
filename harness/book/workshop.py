@@ -2,7 +2,8 @@
 
 The stand-in model replays the decisions we wrote for it, so every script runs
 without an API key and prints the same output everywhere. Tools, tests, files
-and guards are real. Add `--live` to use Claude Sonnet 5.6 instead.
+and guards are real. Chapters 2, 5, 9, 14 and the finished agent also accept
+`--live`, which uses Claude Sonnet 5.6 and your API key.
 """
 
 from __future__ import annotations

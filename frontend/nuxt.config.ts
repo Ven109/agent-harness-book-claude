@@ -7,39 +7,66 @@ const harness = fileURLToPath(new URL('../harness/', import.meta.url))
 
 // First-edition URLs, mapped to the chapter that covers the topic now.
 const moved: Record<string, string> = {
-  'messages-turns-transcript': 'transcript-and-adapters',
-  'tool-protocol': 'safe-tool-execution',
-  'streaming-interruption-errors': 'streaming-and-errors',
-  'context-window-as-resource': 'context-and-caching',
-  'scratchpad': 'memory-and-retrieval',
-  'retrieval': 'memory-and-retrieval',
-  'tool-cliff': 'tool-search',
-  'sandboxing-permissions': 'permissions-and-sandboxing',
-  'plans-verified-completion': 'planner-generator-evaluator',
+  'what-an-agent-actually-is': 'agent-or-workflow',
+  'minimum-viable-loop': 'the-loop',
+  'messages-turns-transcript': 'messages-and-providers',
+  'tool-protocol': 'running-tools',
+  'streaming-interruption-errors': 'running-tools',
+  'safe-tool-execution': 'running-tools',
+  'context-window-as-resource': 'context-and-cache',
+  'scratchpad': 'memory',
+  'retrieval': 'memory',
+  'tool-cliff': 'many-tools',
+  'mcp': 'many-tools',
+  'sandboxing-permissions': 'sandbox',
+  'plans-verified-completion': 'long-tasks',
   'parallelism-shared-state': 'sub-agents',
-  'observability': 'tracing-and-budgets',
-  'cost-control': 'controlling-cost',
-  'resumability': 'durable-sessions',
-  'what-transfers': 'pruning-the-harness'
+  'observability': 'traces',
+  'cost-control': 'capping-cost',
+  'resumability': 'crashes',
+  'what-transfers': 'pruning'
+}
+
+const sources = JSON.parse(readFileSync(new URL('./sources.json', import.meta.url), 'utf8'))
+
+function read(path: string, file: string) {
+  if (!existsSync(`${harness}${path}`)) throw new Error(`${file}: no such file ${path}`)
+  return readFileSync(`${harness}${path}`, 'utf8').trimEnd()
+}
+
+function snippet(text: string, name: string, where: string) {
+  const match = text.match(new RegExp(`^[ \\t]*# snippet: ${name}\\n([\\s\\S]*?)^[ \\t]*# endsnippet`, 'm'))
+  if (!match) throw new Error(`${where}: no snippet ${name}`)
+  const lines = match[1]!.trimEnd().split('\n')
+  const indent = Math.min(...lines.filter(l => l.trim()).map(l => l.search(/\S/)))
+  return lines.map(l => l.slice(indent)).join('\n')
 }
 
 /**
- * Replace `@@code path#name` with that snippet of the harness source.
- * Snippets sit between `# snippet: name` and `# endsnippet`. The book cannot
- * show code that differs from the tested code, and a missing snippet fails
- * the build.
+ * Fill in code, output and quotes, so the book cannot show anything that
+ * differs from what the tests run. A missing piece fails the build.
+ *
+ *   @@code book/ch02_loop.py#loop   one snippet, between `# snippet: loop` and `# endsnippet`
+ *   @@code book/ch02_loop.py        the whole file, folded
+ *   @@output ch02_loop              what the script prints
+ *   @@quote react#interleave        a quote from sources.json
  */
-function insertCode(body: string, file: string) {
-  return body.replace(/^@@code (\S+?)#(\w+)$/gm, (_all, path: string, name: string) => {
-    const source = `${harness}${path.startsWith('examples/') ? '' : 'src/harness/'}${path}`
-    if (!existsSync(source)) throw new Error(`${file}: no such file ${path}`)
-    const text = readFileSync(source, 'utf8')
-    const match = text.match(new RegExp(`^[ \\t]*# snippet: ${name}\\n([\\s\\S]*?)^[ \\t]*# endsnippet`, 'm'))
-    if (!match) throw new Error(`${file}: no snippet ${name} in ${path}`)
-    const lines = match[1]!.replace(/\s+$/, '').split('\n')
-    const indent = Math.min(...lines.filter(l => l.trim()).map(l => l.search(/\S/)))
-    return `\`\`\`python [${path}]\n${lines.map(l => l.slice(indent)).join('\n')}\n\`\`\``
-  })
+function fillIn(body: string, file: string) {
+  return body
+    .replace(/^@@code (\S+?)(?:#(\w+))?$/gm, (_all, path: string, name?: string) => {
+      const text = read(path.startsWith('book/') ? path : `src/harness/${path}`, file)
+      if (name) return `\`\`\`python [${path}]\n${snippet(text, name, `${file}: ${path}`)}\n\`\`\``
+      const lang = path.endsWith('.md') ? 'yaml' : 'python'
+      const whole = text.replace(/^[ \t]*# (snippet: \w+|endsnippet)\n/gm, '')
+      const block = `\`\`\`${lang} [${path}]\n${whole}\n\`\`\``
+      return whole.split('\n').length > 30 ? `::code-collapse\n${block}\n::` : block
+    })
+    .replace(/^@@output (\S+)$/gm, (_all, name: string) =>
+      `\`\`\`text [Output]\n${read(`book/output/${name}.txt`, file)}\n\`\`\``)
+    .replace(/^@@quote (\w+)#(\w+)$/gm, (_all, id: string, key: string) => {
+      if (!sources[id]?.quotes[key]) throw new Error(`${file}: no quote ${id}#${key}`)
+      return `::source-quote{source="${id}" part="${key}"}\n::`
+    })
 }
 
 export default defineNuxtConfig({
@@ -52,7 +79,10 @@ export default defineNuxtConfig({
     { path: '~/components/lab', global: true, pathPrefix: false },
     { path: '~/components', pathPrefix: false }
   ],
-  alias: { '#pricing': `${harness}src/harness/cost/pricing.json` },
+  alias: {
+    '#pricing': `${harness}src/harness/cost/pricing.json`,
+    '#sources': fileURLToPath(new URL('./sources.json', import.meta.url))
+  },
   app: {
     baseURL: base,
     buildAssetsDir: 'assets',
@@ -73,7 +103,7 @@ export default defineNuxtConfig({
   },
   hooks: {
     'content:file:beforeParse'({ file }) {
-      if (file.id.endsWith('.md')) file.body = insertCode(file.body, file.id)
+      if (file.id.endsWith('.md')) file.body = fillIn(file.body, file.id)
     }
   },
   content: {

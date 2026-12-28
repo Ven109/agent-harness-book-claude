@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { chapters } = useBook()
-const extra: Record<number, string> = { 9: 'CacheBreaker' }
+const extra: Record<number, string> = { 4: 'RetryStorm', 10: 'ContextLab', 12: 'SearchLab', 15: 'McpLab' }
 const title = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2')
 const labs = computed(() => chapters.value.flatMap(c => [{ c, name: c.lab }, ...(extra[c.number] ? [{ c, name: extra[c.number]! }] : [])]))
 const part = ref(parts[0]!.id)

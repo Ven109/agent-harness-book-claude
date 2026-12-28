@@ -37,7 +37,7 @@ function reset() { sizes.splice(0, 4, 1500, 4000, 500, 0) }
     </div>
     <template #takeaway>
       <span v-if="state === 'full'">The next request fails: it no longer fits, and {{ tok(room) }} tokens have to stay free for the reply.</span>
-      <span v-else-if="state === 'red'">Above 80 percent the harness has to act. Chapter 10 covers how.</span>
+      <span v-else-if="state === 'red'">Above 80 percent the harness has to act. Chapter 11 covers how.</span>
       <span v-else>Sent on every turn at Claude Opus 5.6 prices, this context costs {{ usd(costOf('claude-opus-5-6', { input: used, output: 0 })) }} per turn uncached and {{ usd(costOf('claude-opus-5-6', { input: used, output: 0, read: used })) }} from the cache.</span>
     </template>
   </LabFrame>

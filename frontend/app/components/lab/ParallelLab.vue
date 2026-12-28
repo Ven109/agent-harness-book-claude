@@ -52,7 +52,7 @@ const clash = computed(() => conflict.value && !lease.value && agents.value > 1)
       <span v-if="clash">Agents overwrite each other's changes, and nobody notices. This is the worst outcome in the lab, and it is also the fastest.</span>
       <span v-else-if="conflict && lease && agents > 1">With a lease the result is right, but everyone queues for the file. You pay for several agents and get the speed of one. Split the work differently.</span>
       <span v-else-if="agents === 1">One agent, one context, no coordination. The right default.</span>
-      <span v-else>Independent work gets faster until the longest job sets the pace. You pay for the speed in tokens.</span>
+      <span v-else>Independent work gets faster until the longest job sets the pace. You pay for the speed in tokens. In one benchmark, teams of coding agents cost three to seven times as much as one agent.</span>
     </template>
   </LabFrame>
 </template>

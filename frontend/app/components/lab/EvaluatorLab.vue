@@ -40,7 +40,7 @@ const at = computed(() => rounds.value[2]!)
     </div>
     <template #takeaway>
       <span v-if="catches <= 20">An evaluator that waves everything through only costs money.</span>
-      <span v-else-if="good >= 80">The generator is already good. The check adds little, so consider removing it. Chapter 21 is about that decision.</span>
+      <span v-else-if="good >= 80">The generator is already good. The check adds little, so consider removing it. Chapter 22 is about that decision.</span>
       <span v-else>Most of the gain comes in the first two or three rounds.</span>
       The model is simplified: real attempts improve with feedback, and they also repeat the same mistakes.
     </template>

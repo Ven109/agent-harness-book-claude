@@ -1,7 +1,8 @@
 <script setup lang="ts">
-const on = reactive({ cache: false, context: false, effort: false, batch: false, route: false })
+const on = reactive({ cache: false, turns: false, context: false, effort: false, batch: false, route: false })
 const levers = [
   { key: 'cache', label: 'Turn on prompt caching', risk: 'No quality risk' },
+  { key: 'turns', label: 'Need 9 turns fewer out of 30', risk: 'Better tools and instructions, usually helps quality' },
   { key: 'context', label: 'Halve what tools return', risk: 'Low risk, usually helps quality' },
   { key: 'batch', label: 'Run it as a batch', risk: 'No quality risk, but no live results' },
   { key: 'effort', label: 'Lower effort (assumed: 40% less output)', risk: 'Needs evals' },
@@ -9,14 +10,14 @@ const levers = [
 ] as const
 type Key = typeof levers[number]['key']
 function cost(set: Record<Key, boolean>) {
-  const shape = { turns: 30, base: 15000, growth: set.context ? 2000 : 4000, output: set.effort ? 600 : 1000 }
+  const shape = { turns: set.turns ? 21 : 30, base: 15000, growth: set.context ? 2000 : 4000, output: set.effort ? 600 : 1000 }
   const one = (m: string) => sum(runCosts(m, shape, set.cache)) * (set.batch ? 0.5 : 1)
   return set.route ? (one('claude-opus-5-6') + one('claude-haiku-5-5')) / 2 : one('claude-opus-5-6')
 }
-const start = cost({ cache: false, context: false, effort: false, batch: false, route: false })
+const start = cost({ cache: false, turns: false, context: false, effort: false, batch: false, route: false })
 const now = computed(() => cost(on))
 const bars = computed(() => {
-  const set = { cache: false, context: false, effort: false, batch: false, route: false }
+  const set = { cache: false, turns: false, context: false, effort: false, batch: false, route: false }
   const out = [{ label: 'Starting point', value: start, slot: 2 as const, note: '' }]
   for (const l of levers) {
     if (!on[l.key]) continue

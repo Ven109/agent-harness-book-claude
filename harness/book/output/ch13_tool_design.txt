@@ -1,0 +1,6 @@
+API one to one      3 turns, 13 calls,  4,709 tokens, $0.0111
+built for the task  2 turns,  1 calls,    310 tokens, $0.0007
+
+2 overdue, showing 2
+inv_005  cus_005  45 EUR  35 days late
+inv_029  cus_005  69 EUR  35 days late

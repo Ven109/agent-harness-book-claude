@@ -1,0 +1,18 @@
+the name is wrong
+  error unknown tool: 'read_fil'. Did you mean 'read_file'? Available: ['edit_file', 'read_file', 'run_tests']
+an argument is missing
+  error read_file: invalid arguments. args: 'path' is a required property
+the type is wrong
+  error read_file: invalid arguments. args.path: 7 is not of type 'string'
+the file does not exist
+  error read_file raised ValueError: no file basket.py. The project has: cart.py, test_cart.py
+the path leaves the project
+  error read_file raised ValueError: ../../etc/passwd is outside the project
+the text to replace is gone
+  error edit_file raised ValueError: `old` occurs 0 times in cart.py, expected 1
+a good call
+  ok    edited cart.py
+the same call again and again
+  ok    all tests pass
+  ok    all tests pass
+  error tool-call loop detected: run_tests was called repeatedly with identical arguments. Try different arguments, another tool, or give your current best answer.

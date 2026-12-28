@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -159,6 +160,28 @@ def path_allowlist(allowed_dirs: list[str | Path]) -> Policy:
         )
 
     return _check
+
+
+# snippet: named_by_user
+def named_by_user(user_message: str, argument: str) -> Policy:
+    """Ask before a call whose target the user never mentioned.
+
+    Text the agent read may influence what it writes. Who receives it has to
+    come from the user. `argument` is the parameter that holds the target.
+    """
+
+    named = set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", user_message.lower()))
+
+    def _check(req: PermissionRequest) -> PermissionOutcome:
+        if argument not in req.args:
+            return PermissionOutcome("allow", f"no {argument!r} argument")
+        target = str(req.args[argument]).strip().lower()
+        if target in named:
+            return PermissionOutcome("allow", f"the user named {target}")
+        return PermissionOutcome("ask", f"the user never mentioned {target}")
+
+    return _check
+# endsnippet
 
 
 def compose(*policies: Policy) -> Policy:

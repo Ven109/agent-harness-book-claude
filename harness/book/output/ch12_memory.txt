@@ -1,0 +1,6 @@
+session 1: 6 turns. Tests pass. I noted how to run them.
+- how-to-test: how to run the tests (2026-12-28)
+session 2: 3 turns. Tests pass.
+review removed: ['how-to-test']
+session 3: 6 turns. Tests pass. I noted how to run them.
+Run `just test`.

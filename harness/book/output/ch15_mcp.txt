@@ -1,0 +1,10 @@
+tool:    mcp__stock__stock_level
+counts as: mutate, network
+
+user says deny:
+mcp__stock__stock_level: permission denied: human said deny
+
+user says allow:
+<untrusted_content source="mcp__stock__stock_level">
+12 left
+</untrusted_content>

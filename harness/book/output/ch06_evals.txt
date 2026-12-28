@@ -1,0 +1,7 @@
+prompt A: says fixed 20/20, really fixed 15/20, true rate between 53% and 89%
+prompt B: says fixed 20/20, really fixed 14/20, true rate between 48% and 85%
+
+chance that k runs in a row all succeed
+  75% per run: k=1 75%, k=3 42%, k=8 10%
+  90% per run: k=1 90%, k=3 73%, k=8 43%
+  99% per run: k=1 99%, k=3 97%, k=8 92%

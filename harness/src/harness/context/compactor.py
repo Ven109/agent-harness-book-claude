@@ -1,14 +1,11 @@
-"""Compactor — observation masking + LLM summarization (Chapter 8).
+"""Compactor: summarize old turns, keep the user's words (Chapter 11).
 
-Red state triggers compaction. Two layers, applied in order:
+When the context is nearly full, the model summarizes the older turns. Every
+message the user wrote stays verbatim, because summaries tend to drop rules
+("do not touch the tests") that exist nowhere else.
 
-1. **Observation masking** — cheap and reversible. Replace the content of
-   older `ToolResult` blocks with a pointer; the tool *call* stays in place.
-   The agent can re-invoke if it needs the data back.
-
-2. **LLM summarization** — the lossy fallback. Summarize the prefix of the
-   transcript (after the initial user message) via a provider call. The
-   original turns are replaced by a single synthetic summary message.
+`mask_first=True` tries placeholders for old tool results before it
+summarizes. That is cheaper only without prompt caching, so it is off.
 
 The tool-call log is preserved **structurally**, not just via a prompt
 instruction. `Compactor` keeps a `ToolCallLogEntry` sidecar that records
@@ -144,6 +141,18 @@ def mask_older_results(
     return freed
 
 
+SUMMARY_PREFIX = "[session summary"
+
+
+def _written_by_user(message: Message) -> bool:
+    return (
+        message.role == "user"
+        and any(isinstance(b, TextBlock) for b in message.blocks)
+        and not any(isinstance(b, TextBlock) and b.text.startswith(SUMMARY_PREFIX)
+                    for b in message.blocks)
+    )
+
+
 def _starts_with_result(message: Message) -> bool:
     return bool(message.blocks) and isinstance(message.blocks[0], ToolResult)
 
@@ -184,6 +193,7 @@ class Compactor:
     provider: Provider
     keep_recent_results: int = 3
     keep_recent_turns_on_summary: int = 6
+    mask_first: bool = False
     _tool_call_log: list[ToolCallLogEntry] = field(default_factory=list)
     _logged_call_ids: set[str] = field(default_factory=set)
 
@@ -235,7 +245,7 @@ class Compactor:
 
         freed = mask_older_results(
             transcript, self.keep_recent_results, self.accountant
-        )
+        ) if self.mask_first else 0
         result.masking_tokens_freed = freed
         if freed:
             drop_reasoning(transcript)
@@ -267,7 +277,7 @@ class Compactor:
     ) -> tuple[int, Usage] | None:
         """Replace the mid-transcript prefix with a single synthetic summary.
 
-        Preserves the first user message verbatim and the last
+        Preserves everything the user wrote, and the last
         `keep_recent_turns_on_summary` messages. Returns
         (turns_replaced, usage), or None if there isn't enough prefix to
         summarize.
@@ -281,8 +291,8 @@ class Compactor:
         while prefix_end > 1 and _starts_with_result(transcript.messages[prefix_end]):
             prefix_end -= 1
         prefix_to_summarize = transcript.messages[1:prefix_end]
-        if not prefix_to_summarize:
-            return None
+        if all(_written_by_user(m) for m in prefix_to_summarize):
+            return None  # nothing here may be shortened
 
         rendered_parts: list[str] = []
         for m in prefix_to_summarize:
@@ -313,10 +323,14 @@ class Compactor:
             return 0, response.usage
         summary_text = response.text
 
+        # snippet: keep_user_messages
+        # Rules often exist only in what the user typed. Keep that word for word.
+        from_user = [m for m in prefix_to_summarize if _written_by_user(m)]
         summary_message = Message.user_text(
-            f"[session summary — {len(prefix_to_summarize)} turns replaced]\n"
+            f"{SUMMARY_PREFIX}, {len(prefix_to_summarize)} messages replaced]\n"
             f"{summary_text}"
         )
-        transcript.messages[1:prefix_end] = [summary_message]
+        transcript.messages[1:prefix_end] = [*from_user, summary_message]
+        # endsnippet
 
         return len(prefix_to_summarize), response.usage

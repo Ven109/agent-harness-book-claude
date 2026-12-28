@@ -1,0 +1,16 @@
+agent.run
+  agent.turn #1
+    gen_ai.completion in 179 (cached 0), out 63, $0.00108
+    tool.call run_tests
+  agent.turn #2
+    gen_ai.completion in 241 (cached 179), out 47, $0.00064
+    tool.call read_file
+  agent.turn #3
+    gen_ai.completion in 322 (cached 241), out 181, $0.00204
+    tool.call edit_file
+  agent.turn #4
+    gen_ai.completion in 392 (cached 322), out 23, $0.00044
+    tool.call run_tests
+  agent.turn #5
+    gen_ai.completion in 434 (cached 392), out 18, $0.00032
+total $0.00452 in 5 turns

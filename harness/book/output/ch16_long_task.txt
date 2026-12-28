@@ -1,0 +1,10 @@
+The discount is a percentage
+  builder: Done.
+  judge:   passes
+Shipping costs 5 EUR, free from 50 EUR
+  builder: Done. Shipping already works.
+  judge:   ImportError: cannot import name 'shipping' from 'cart'
+  builder: Done. Added the missing function.
+  judge:   passes
+
+finished: 2 of 2

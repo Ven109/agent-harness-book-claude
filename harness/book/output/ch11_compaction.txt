@@ -1,0 +1,10 @@
+before: 8417 tokens (red)
+after:  2159 tokens (green)
+
+rule in the summary:      False
+rule in the conversation: True 
+
+> Make the import faster.
+> One more thing: never change the tests.
+> [session summary, 20 messages replaced]
+  Goal: faster import. Found: the price lookup runs once per row. Next: load all prices once.

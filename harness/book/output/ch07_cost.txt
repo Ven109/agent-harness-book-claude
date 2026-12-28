@@ -1,0 +1,7 @@
+5 calls; last prompt 434 tokens, paid for 1568
+without cache $0.0065, with cache $0.0045
+
+model                per run  per solved  with people
+claude-haiku-5-5     0.00023     0.00039         1.60
+claude-sonnet-5-6    0.00452     0.00532         0.60
+claude-opus-5-6      0.00904     0.00951         0.21

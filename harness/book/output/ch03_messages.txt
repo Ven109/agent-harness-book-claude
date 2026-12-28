@@ -1,0 +1,9 @@
+Anthropic Messages:
+  {"role": "user", "content": [{"type": "text", "text": "Why does the test fail?"}]}
+  {"role": "assistant", "content": [{"type": "tool_use", "id": "c1", "name": "read_file", "input": {"path": "cart.py"}}]}
+  {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "c1", "content": "def total(...): ...", "is_error": false}]}
+OpenAI Responses:
+  {"role": "user", "content": "Why does the test fail?"}
+  {"type": "function_call", "call_id": "c1", "name": "read_file", "arguments": "{\"path\": \"cart.py\"}"}
+  {"type": "function_call_output", "call_id": "c1", "output": "def total(...): ..."}
+cost: $0.0098

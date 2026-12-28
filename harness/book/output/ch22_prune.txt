@@ -1,0 +1,6 @@
+without                pass rate  cost per success
+(nothing)                    92%             0.295
+long system prompt           94%             0.257
+planner                      92%             0.197
+skills                       77%             0.338
+tests as judge               66%             0.348

@@ -1,0 +1,5 @@
+               turns to wait  main context     cost
+one agent                 13        18,512   0.0550
+four helpers               5           124   0.0502
+
+four helpers, $0.10 together: 0 stopped, $0.0434 spent

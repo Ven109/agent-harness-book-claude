@@ -1,0 +1,4 @@
+                         input tokens  from cache  no cache   cache
+append only                   692,975         93%      1.48    0.27
+clock in the prompt           693,095          0%      1.48    1.82
+remove old results            167,177         24%      0.43    0.41

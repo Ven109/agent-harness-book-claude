@@ -1,0 +1,4 @@
+                         turns    tokens     cost
+all 200 every turn           9   134,442   0.0514
+7 new ones every turn        9     9,961   0.0218
+search and call             10    13,446   0.0079

@@ -1,0 +1,9 @@
+before: 2 failed
+test_empty_cart AssertionError: -10 != 0
+test_ten_percent AssertionError: 40 != 45
+-> run_tests
+-> read_file
+-> edit_file
+-> run_tests
+Fixed. The discount is now a percentage.
+after:  all tests pass

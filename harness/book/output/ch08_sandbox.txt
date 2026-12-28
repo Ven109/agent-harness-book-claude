@@ -1,0 +1,20 @@
+work on the project:
+  FAILED (failures=2)
+  [exit code 0]
+write into the project:
+  ok
+  [exit code 0]
+change the system:
+  touch: cannot touch '/usr/bin/evil': Read-only file system
+  [exit code 1]
+read a file outside:
+  not visible
+  [exit code 0]
+read our API key:
+  not visible
+  [exit code 0]
+send data out:
+  urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>
+  [exit code 0]
+run forever:
+  [stopped after 3 seconds]

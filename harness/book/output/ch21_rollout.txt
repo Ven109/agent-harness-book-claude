@@ -1,0 +1,8 @@
+                         passed  better  worse       p
+old version                 139
+old version again           144      27     22   0.568  no difference shown
+shorter system prompt       127      21     33   0.134  no difference shown
+lower effort                100      13     52   0.000  WORSE, do not ship
+
+5% rollout reaches 490 of 10000 users, 20% reaches 1994
+everyone from the first group stays in: True

@@ -1,23 +1,23 @@
-"""Eval harness — Chapter 19.
+"""Eval harness — Chapter 6.
 
 `EvalCase`, `EvalResult`, `EvalRunner`, and `_RecordingCatalog`. The recording
-catalog is the editorial-audit fix: the Chapter 19 sketch handwaved
-tool-call observation, but `required_tools` and `forbidden_tools` must
+catalog observes which tools were called: `required_tools` and `forbidden_tools` must
 actually work for the eval runner to be useful. `_RecordingCatalog` wraps a
 `ToolCatalog`, returns wrapped `Tool` instances whose `arun`/`run` record the
 dispatched name before delegating — so `EvalRunner.run_one` has a faithful
 list of what the model actually called.
 
-The runner consumes `arun`'s `AgentRunResult` (Appendix F.3). No `.summary`
+The runner consumes `arun`'s `AgentRunResult`. No `.summary`
 string hacks — the fields are read directly.
 """
 from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, cast
 
 from ..agent import AgentRunResult, arun
+from ..cost.enforcer import BudgetEnforcer
 from ..providers.base import Provider
 from ..tools.base import Tool
 from ..tools.selector import ToolCatalog
@@ -62,6 +62,7 @@ class EvalResult:
     tokens_used: int
     iterations_used: int
     duration_seconds: float
+    cost_usd: float = 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -72,7 +73,7 @@ class EvalResult:
 class _RecordingCatalog:
     """Wraps a `ToolCatalog`, records dispatched tool names.
 
-    The catalog's public interface (Ch 12) is `select(query, k, must_include)`
+    The catalog's public interface (Ch 15) is `select(query, k, must_include)`
     plus the underlying `.tools` attribute. We delegate everything else to
     the inner catalog and intercept `select` to wrap every returned `Tool`.
     Each wrapped tool appends its name to `observed` the moment its
@@ -154,18 +155,24 @@ class EvalRunner:
 
     provider: Provider
     catalog: ToolCatalog
+    # Extra keyword arguments for `arun`, called once per case so that
+    # budgets and compactors are never shared between cases.
+    run_kwargs: Callable[[], dict[str, Any]] = dict
 
     async def run_one(self, case: EvalCase) -> EvalResult:
         start = time.time()
         tool_calls_observed: list[str] = []
         recording_catalog = _RecordingCatalog(self.catalog, tool_calls_observed)
 
+        kwargs = self.run_kwargs()
+        budget = kwargs.setdefault("budget_enforcer", BudgetEnforcer(max_usd=float("inf")))
         try:
             result: AgentRunResult = await arun(
                 provider=self.provider,
-                catalog=recording_catalog,
+                catalog=cast(ToolCatalog, recording_catalog),
                 user_message=case.user_message,
                 system=case.system,
+                **kwargs,
             )
         except Exception as exc:  # noqa: BLE001 — evals swallow to keep running
             return EvalResult(
@@ -176,9 +183,12 @@ class EvalRunner:
                 tokens_used=0,
                 iterations_used=0,
                 duration_seconds=time.time() - start,
+                cost_usd=budget.spent_usd,
             )
 
         failures: list[str] = []
+        if result.stop_reason != "end_turn":
+            failures.append(f"stopped early: {result.stop_reason}")
 
         if case.check_answer is not None and not case.check_answer(result.summary):
             failures.append("answer check failed")
@@ -212,6 +222,7 @@ class EvalRunner:
             tokens_used=result.tokens_used,
             iterations_used=result.iterations_used,
             duration_seconds=time.time() - start,
+            cost_usd=budget.spent_usd,
         )
 
     async def run_all(self, cases: list[EvalCase]) -> list[EvalResult]:
@@ -230,3 +241,12 @@ class EvalRunner:
             )
             results.append(result)
         return results
+
+
+# snippet: cost_per_success
+def cost_per_success(results: list[EvalResult]) -> float:
+    """Total spend divided by successes. Failed runs cost money too."""
+    successes = sum(r.passed for r in results)
+    total = sum(r.cost_usd for r in results)
+    return total / successes if successes else float("inf")
+# endsnippet

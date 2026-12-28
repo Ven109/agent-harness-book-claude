@@ -1,0 +1,3 @@
+single_call  1 model call(s)  Please check the tracking link in your confirmation email.
+workflow     1 model call(s)  Your order has shipped and arrives on Friday.
+agent        2 model call(s)  Your order has shipped and arrives on Friday.

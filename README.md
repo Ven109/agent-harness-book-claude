@@ -1,37 +1,30 @@
 # Building an AI Agent Harness from Scratch
 
-Two halves of one project.
+A free, interactive book about the software around a model: loop, tools, sandbox, context, cost. Second edition.
 
+- `frontend/` is the website (Nuxt 4, Nuxt Content). The chapters are in `frontend/content/2.chapters`.
+- `harness/` is the Python code. `harness/book` has one runnable script per chapter.
+- `scripts/check_quotes.py` compares every quote in the book with its source.
+
+## Run the code
+
+```bash
+cd harness
+uv sync --all-extras
+uv run python book/ch02_loop.py    # no API key needed
+uv run pytest -q
 ```
-.
-├── frontend/   # Nuxt 4 + Nuxt UI v4 + Nuxt Content v3 — reads the book in a browser
-└── harness/    # Python 3.11+ agent harness — the code the book teaches you to build
-```
 
-## frontend
+Chapter 8 and the finished agent (`book/agent.py`) need Docker. More in [`harness/README.md`](harness/README.md).
 
-The manuscript lives in `frontend/content/2.chapters/*.md` and renders as a
-browsable site with a sidebar nav, TOC, and prev/next surround.
+## Run the site
 
 ```bash
 cd frontend
 npm install
-npm run dev          # http://localhost:3000
+npm run dev    # http://localhost:3000
 ```
 
-Theme: amber primary, zinc neutral. Dark mode toggle in the header.
+The site inserts code, script output and quotes at build time, so the book cannot show anything that differs from what the tests run. The directives are described in `frontend/nuxt.config.ts`.
 
-## harness
-
-Python scaffold mirroring the structure the book builds, chapter by chapter.
-Every `.py` file under `src/harness/` is a stub pointing at the chapter that
-implements it; the canonical consolidated `arun` and async `Tool.arun`
-helpers live in Appendix F of the book.
-
-```bash
-cd harness
-uv sync
-uv run pytest -q
-```
-
-See [`harness/README.md`](harness/README.md) for the full module map.
+A push to `main` publishes the site to GitHub Pages. The first edition stays readable at `/v1`.

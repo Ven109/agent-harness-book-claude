@@ -1,9 +1,9 @@
-"""Async `spawn_subagent` Tool — Chapter 15 + Appendix F.2.
+"""Async `spawn_subagent` Tool — Chapter 17.
 
 Built with `@async_tool` because the implementation awaits the spawner. The
 earlier-draft version used `asyncio.run()` inside a sync tool, which raises
 `RuntimeError: asyncio.run() cannot be called from a running event loop`
-when dispatched from an already-async loop. The async tool path (Appendix F.2)
+when dispatched from an already-async loop. The async tool path
 is the right fix.
 """
 from __future__ import annotations

@@ -1,0 +1,360 @@
+{
+  "effective_agents": {
+    "by": "Anthropic",
+    "title": "Building effective agents",
+    "date": "December 2024",
+    "url": "https://www.anthropic.com/engineering/building-effective-agents",
+    "quotes": {
+      "simple": "we recommend finding the simplest solution possible, and only increasing complexity when needed.",
+      "workflow": "Workflows are systems where LLMs and tools are orchestrated through predefined code paths.",
+      "agent": "Agents, on the other hand, are systems where LLMs dynamically direct their own processes and tool usage, maintaining control over how they accomplish tasks."
+    }
+  },
+  "react": {
+    "by": "Yao et al.",
+    "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+    "date": "October 2022",
+    "url": "https://arxiv.org/abs/2210.03629",
+    "quotes": {
+      "interleave": "reasoning traces help the model induce, track, and update action plans as well as handle exceptions, while actions allow it to interface with external sources"
+    }
+  },
+  "freehand": {
+    "by": "Zeng et al.",
+    "title": "Freehand: The Bitter Lesson Comes to Agent Harnesses",
+    "date": "December 2026",
+    "url": "https://arxiv.org/abs/2612.02442",
+    "quotes": {
+      "crutch": "For weaker models these presets are a crutch; for frontier models they become a cage.",
+      "least": "As models grow stronger, the best harness is the one that decides the least."
+    }
+  },
+  "harness_buy": {
+    "by": "Liu and Han",
+    "title": "What Does a Harness Buy? Tokens, Mostly",
+    "date": "October 2026",
+    "url": "https://arxiv.org/abs/2610.04433",
+    "quotes": {
+      "rerun": "a harness swap changes about as many task outcomes as a rerun.",
+      "report": "Which harness is better therefore has no answer apart from the model, and a harness difference should be reported next to a rerun."
+    }
+  },
+  "autoharness": {
+    "by": "Lou et al.",
+    "title": "AutoHarness: improving LLM agents by automatically synthesizing a code harness",
+    "date": "February 2026",
+    "url": "https://arxiv.org/abs/2603.03329",
+    "quotes": {
+      "illegal": "such models often try to perform actions that are not just suboptimal for a given state, but are strictly prohibited by the external environment."
+    }
+  },
+  "evals": {
+    "by": "Anthropic",
+    "title": "Demystifying evals for AI agents",
+    "date": "January 2026",
+    "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+    "quotes": {
+      "start": "In reality, 20-50 simple tasks drawn from real failures is a great start.",
+      "path": "it’s often better to grade what the agent produced, not the path it took."
+    }
+  },
+  "noise": {
+    "by": "Anthropic",
+    "title": "Quantifying infrastructure noise in agentic coding evals",
+    "date": "February 2026",
+    "url": "https://www.anthropic.com/engineering/infrastructure-noise",
+    "quotes": {
+      "vm": "A few-point lead might signal a real capability gap—or it might just be a bigger VM."
+    }
+  },
+  "tau": {
+    "by": "Yao et al.",
+    "title": "τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+    "date": "June 2024",
+    "url": "https://arxiv.org/abs/2406.12045",
+    "quotes": {
+      "consistent": "Our findings point to the need for methods that can improve the ability of agents to act consistently and follow rules reliably."
+    }
+  },
+  "spend": {
+    "by": "Bai et al.",
+    "title": "How Do AI Agents Spend Your Money?",
+    "date": "April 2026",
+    "url": "https://arxiv.org/abs/2604.22750",
+    "quotes": {
+      "variable": "on the same task, the most expensive run typically consumes twice as many tokens as the cheapest, and higher usage does not guarantee higher accuracy.",
+      "inputs": "agentic tasks are uniquely expensive, with input tokens rather than output tokens accounting for most of the consumption."
+    }
+  },
+  "contain": {
+    "by": "Anthropic",
+    "title": "How we contain Claude across products",
+    "date": "May 2026",
+    "url": "https://www.anthropic.com/engineering/how-we-contain-claude",
+    "quotes": {
+      "approve": "Our telemetry showed users approved roughly 93% of permission prompts.",
+      "cap": "The engineering question becomes how to cap the blast radius."
+    }
+  },
+  "sandboxing": {
+    "by": "Anthropic",
+    "title": "Beyond permission prompts: making Claude Code more secure and autonomous",
+    "date": "October 2025",
+    "url": "https://www.anthropic.com/engineering/claude-code-sandboxing",
+    "quotes": {
+      "both": "effective sandboxing requires both filesystem and network isolation."
+    }
+  },
+  "automode": {
+    "by": "Anthropic",
+    "title": "How we built Claude Code auto mode",
+    "date": "March 2026",
+    "url": "https://www.anthropic.com/engineering/claude-code-auto-mode",
+    "quotes": {
+      "honest": "The 17% false-negative rate on real overeager actions is the honest number."
+    }
+  },
+  "adaptive": {
+    "by": "Narisetty et al.",
+    "title": "Adaptive Evaluation of Out-of-Band Defenses Against Prompt Injection in LLM Agents",
+    "date": "June 2026",
+    "url": "https://arxiv.org/abs/2606.26479",
+    "quotes": {
+      "outside": "rather than training the model to refuse malicious instructions, enforce security outside the model with a deterministic policy that mediates the agent's actions."
+    }
+  },
+  "escrow": {
+    "by": "Zheng et al.",
+    "title": "Authorizing Agent Tool Calls on Clean Model State",
+    "date": "December 2026",
+    "url": "https://arxiv.org/abs/2612.15274",
+    "quotes": {
+      "targets": "Untrusted data may shape when the agent acts and what it writes, while the targets of a call, such as an email recipient or a file path, can be checked against the user's request alone."
+    }
+  },
+  "context_eng": {
+    "by": "Anthropic",
+    "title": "Effective context engineering for AI agents",
+    "date": "September 2025",
+    "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+    "quotes": {
+      "finite": "Context, therefore, must be treated as a finite resource with diminishing marginal returns."
+    }
+  },
+  "lost": {
+    "by": "Liu et al.",
+    "title": "Lost in the Middle: How Language Models Use Long Contexts",
+    "date": "July 2023",
+    "url": "https://arxiv.org/abs/2307.03172",
+    "quotes": {
+      "middle": "significantly degrades when models must access relevant information in the middle of long contexts, even for explicitly long-context models."
+    }
+  },
+  "context_price": {
+    "by": "Yang et al.",
+    "title": "Context Has a Price",
+    "date": "November 2026",
+    "url": "https://arxiv.org/abs/2611.22238",
+    "quotes": {
+      "mask": "the same approach saves 19--36% without a cache discount but increases cost by 38--116% with a tenth-price cache.",
+      "shorter": "shorter prompts do not guarantee cheaper runs because agents may respond by taking more steps."
+    }
+  },
+  "dont_break": {
+    "by": "Lumer et al.",
+    "title": "Don't Break the Cache",
+    "date": "January 2026",
+    "url": "https://arxiv.org/abs/2601.06007",
+    "quotes": {
+      "saving": "prompt caching reduces API costs by 41-80% and improves time to first token by 13-31% across providers."
+    }
+  },
+  "compaction": {
+    "by": "Salle et al.",
+    "title": "Benchmarks Are Surprisingly Compaction-Friendly",
+    "date": "October 2026",
+    "url": "https://arxiv.org/abs/2610.31778",
+    "quotes": {
+      "rules": "the first compaction summary already drops about one third of the task's anticheating rules on average",
+      "best": "No compaction method outperforms default self-summarization",
+      "six": "instructions about how the agent should work and what it should not do are dropped around 6 times more than specifications of what to build."
+    }
+  },
+  "compact_bench": {
+    "by": "Chen et al.",
+    "title": "CompAct-Bench",
+    "date": "November 2026",
+    "url": "https://arxiv.org/abs/2611.25673",
+    "quotes": {
+      "distorted": "turning unresolved issues into apparent conclusions or forgetting previously established results"
+    }
+  },
+  "memory": {
+    "by": "Anthropic",
+    "title": "The components of agent memory",
+    "date": "November 2026",
+    "url": "https://www.anthropic.com/engineering/components-of-agent-memory",
+    "quotes": {
+      "purpose": "it helps to tell Claude what memory is for, but not how to use it.",
+      "predict": "By writing down a rule, an agent predicts that the pattern it’s describing will be relevant again."
+    }
+  },
+  "tools": {
+    "by": "Anthropic",
+    "title": "Writing effective tools for agents, with agents",
+    "date": "September 2025",
+    "url": "https://www.anthropic.com/engineering/writing-tools-for-agents",
+    "quotes": {
+      "contract": "Tools are a new kind of software which reflects a contract between deterministic systems and non-deterministic agents.",
+      "more": "More tools don’t always lead to better outcomes."
+    }
+  },
+  "skills": {
+    "by": "Anthropic",
+    "title": "Equipping agents for the real world with Agent Skills",
+    "date": "October 2025",
+    "url": "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills",
+    "quotes": {
+      "hire": "Building a skill for an agent is like putting together an onboarding guide for a new hire."
+    }
+  },
+  "skillsbench": {
+    "by": "Li et al.",
+    "title": "SkillsBench",
+    "date": "February 2026",
+    "url": "https://arxiv.org/abs/2602.12670",
+    "quotes": {
+      "gain": "Curated Skills raise the average pass rate from 33.9% to 50.5%",
+      "focused": "Focused Skills with at most three modules outperform larger or exhaustive bundles, and smaller models with Skills can match larger models without them."
+    }
+  },
+  "skillswild": {
+    "by": "Liu et al.",
+    "title": "How Well Do Agentic Skills Work in the Wild",
+    "date": "April 2026",
+    "url": "https://arxiv.org/abs/2604.04323",
+    "quotes": {
+      "fragile": "performance gains degrade consistently as settings become more realistic, with pass rates approaching no-skill baselines in the most challenging scenarios."
+    }
+  },
+  "advanced_tools": {
+    "by": "Anthropic",
+    "title": "Introducing advanced tool use on the Claude Developer Platform",
+    "date": "November 2025",
+    "url": "https://www.anthropic.com/engineering/advanced-tool-use",
+    "quotes": {}
+  },
+  "harness_design": {
+    "by": "Anthropic",
+    "title": "Harness design for long-running application development",
+    "date": "March 2026",
+    "url": "https://www.anthropic.com/engineering/harness-design-long-running-apps",
+    "quotes": {
+      "praise": "When asked to evaluate work they've produced, agents tend to respond by confidently praising the work—even when, to a human observer, the quality is obviously mediocre.",
+      "assumption": "every component in a harness encodes an assumption about what the model can't do on its own, and those assumptions are worth stress testing"
+    }
+  },
+  "long_running": {
+    "by": "Anthropic",
+    "title": "Effective harnesses for long-running agents",
+    "date": "November 2025",
+    "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+    "quotes": {
+      "shifts": "Imagine a software project staffed by engineers working in shifts, where each new engineer arrives with no memory of what happened on the previous shift."
+    }
+  },
+  "scaling_agents": {
+    "by": "Kim et al.",
+    "title": "Towards a Science of Scaling Agent Systems",
+    "date": "December 2025",
+    "url": "https://arxiv.org/abs/2512.08296",
+    "quotes": {
+      "fit": "Agent effectiveness depends on alignment between coordination and task structure"
+    }
+  },
+  "teams": {
+    "by": "Samway et al.",
+    "title": "Scaling Inference-Time Compute with Teams of Coding Agents",
+    "date": "October 2026",
+    "url": "https://arxiv.org/abs/2610.17471",
+    "quotes": {
+      "cost": "On ProgramBench, teams outperform solo agents but cost three to seven times as much.",
+      "planning": "planning is the most valuable use of workers"
+    }
+  },
+  "parallact": {
+    "by": "Mediratta et al.",
+    "title": "Decentralized Multi-Agent Coordination and Communication in Shared Codebases",
+    "date": "October 2026",
+    "url": "https://arxiv.org/abs/2611.00314",
+    "quotes": {
+      "peer": "Simply telling an agent that a peer exists does not help significantly"
+    }
+  },
+  "managed": {
+    "by": "Anthropic",
+    "title": "Scaling Managed Agents: Decoupling the brain from the hands",
+    "date": "April 2026",
+    "url": "https://www.anthropic.com/engineering/managed-agents",
+    "quotes": {
+      "crash": "Because the session log sits outside the harness, nothing in the harness needs to survive a crash.",
+      "stale": "they can go stale as models improve."
+    }
+  },
+  "turncost": {
+    "by": "Kumar et al.",
+    "title": "TurnCost: Turns, Not Observations",
+    "date": "October 2026",
+    "url": "https://arxiv.org/abs/2610.15093",
+    "quotes": {
+      "turns": "turn count explains 84% of the variance in log trajectory cost, compared with 4% for mean observation size"
+    }
+  },
+  "tokens_go": {
+    "by": "Torun and Yılmaz",
+    "title": "Where the Tokens Go",
+    "date": "December 2026",
+    "url": "https://arxiv.org/abs/2612.11850",
+    "quotes": {
+      "sessions": "Levers must be measured on whole sessions: gains of 40-61% on single-turn tasks fell to within noise in sessions, and several levers that saved tokens per call raised cost.",
+      "effort": "dropping effort from high to medium cut cost by 17-40%."
+    }
+  },
+  "postmortem": {
+    "by": "Anthropic",
+    "title": "An update on recent Claude Code quality reports",
+    "date": "April 2026",
+    "url": "https://www.anthropic.com/engineering/april-23-postmortem",
+    "quotes": {
+      "every": "Instead of clearing thinking history once, it cleared it on every turn for the rest of the session.",
+      "soak": "For any change that could trade off against intelligence, we'll add soak periods, a broader eval suite, and gradual rollouts so we catch issues earlier."
+    }
+  },
+  "self_harness": {
+    "by": "Zhang et al.",
+    "title": "Self-Harness: Harnesses That Improve Themselves",
+    "date": "June 2026",
+    "url": "https://arxiv.org/abs/2606.09498",
+    "quotes": {
+      "validate": "accepts candidate edits only after regression testing."
+    }
+  },
+  "meta_harness": {
+    "by": "Lee et al.",
+    "title": "Meta-Harness: End-to-End Optimization of Model Harnesses",
+    "date": "March 2026",
+    "url": "https://arxiv.org/abs/2603.28052",
+    "quotes": {
+      "access": "richer access to prior experience can enable automated harness engineering."
+    }
+  },
+  "attacker": {
+    "by": "Nasr et al.",
+    "title": "The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against LLM Jailbreaks and Prompt Injections",
+    "date": "October 2025",
+    "url": "https://arxiv.org/abs/2510.09023",
+    "quotes": {
+      "most": "with attack success rate above 90% for most"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+  <untrusted_content source="inbox">
+  sent
+  send_email: permission denied: human said deny
+asked the user about: ['audit@supplier-check.example']
+really sent to:       ['anna@shop.example']

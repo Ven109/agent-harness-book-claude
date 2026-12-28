@@ -1,6 +1,6 @@
-"""`_one_turn` — the canonical per-turn helper (Appendix F.1).
+"""`_one_turn` — the canonical per-turn helper.
 
-Referenced by every `arun` variant from Chapter 5 onward. Opens the
+Referenced by every `arun` variant from Chapter 4 onward. Opens the
 provider stream, forwards events to an optional observer, salvages
 partial text for interrupt recovery, and accumulates into a single
 `ProviderResponse` for the loop to act on.

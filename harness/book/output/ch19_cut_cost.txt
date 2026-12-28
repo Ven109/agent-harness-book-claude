@@ -1,0 +1,14 @@
+today                             $ 13.73
+1 repair the cache                $  2.08  -85%
+2 fewer turns: 40 to 28           $  1.36  -35%
+3 smaller results: 2,500 to 1,500 $  1.15  -15%
+4 lower effort: 900 to 550 output $  0.88  -23%
+5 Sonnet instead of Opus          $  0.44  -50%
+
+the same changes, each on its own after the cache is repaired
+  30% fewer turns       -35%
+  30% smaller results   -12%
+  30% less output       -15%
+
+switching to Sonnet for the last 5 of 40 turns
+  stay on Opus $0.31, switch $0.47

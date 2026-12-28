@@ -1,4 +1,4 @@
-"""OpenTelemetry-based instrumentation — Chapter 18.
+"""OpenTelemetry-based instrumentation — Chapter 5.
 
 A thin wrapper so the rest of the harness doesn't sprinkle
 `tracer.start_as_current_span(...)` through every module. The public surface is:

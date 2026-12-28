@@ -1,4 +1,4 @@
-"""`@tool` (sync) and `@async_tool` (async) decorators — Chapter 4, Appendix F.2.
+"""`@tool` (sync) and `@async_tool` (async) decorators — Chapter 4.
 
 `@tool` wraps a plain sync function and populates `Tool.run`.
 `@async_tool` wraps an `async def` function and populates `Tool.arun`.
@@ -7,7 +7,6 @@ Both infer the JSON Schema from the function's type hints.
 
 from __future__ import annotations
 
-import asyncio
 import inspect
 import types
 import typing
@@ -32,7 +31,7 @@ def tool(
         actual_description = description or (fn.__doc__ or "").strip()
         if not actual_description:
             raise ValueError(f"tool {actual_name!r}: description required")
-        if asyncio.iscoroutinefunction(fn):
+        if inspect.iscoroutinefunction(fn):
             raise TypeError(
                 f"@tool target must be sync; use @async_tool for {actual_name!r}"
             )
@@ -63,7 +62,7 @@ def async_tool(
         actual_description = description or (fn.__doc__ or "").strip()
         if not actual_description:
             raise ValueError(f"tool {actual_name!r}: description required")
-        if not asyncio.iscoroutinefunction(fn):
+        if not inspect.iscoroutinefunction(fn):
             raise TypeError(
                 f"@async_tool target must be `async def`: {actual_name!r}"
             )
@@ -116,10 +115,10 @@ def _type_to_schema(t: Any) -> dict:
         return {"type": "number"}
     if t is bool:
         return {"type": "boolean"}
-    if origin is list:
+    if t is list or origin is list:
         inner_args = typing.get_args(t)
         inner = inner_args[0] if inner_args else str
         return {"type": "array", "items": _type_to_schema(inner)}
-    if origin is dict:
+    if t is dict or origin is dict:
         return {"type": "object"}
     return {"type": "string"}  # conservative fallback

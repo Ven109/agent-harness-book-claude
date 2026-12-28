@@ -28,6 +28,8 @@ class MockProvider(Provider):
     """A scripted provider for teaching and testing."""
 
     name: str = "mock"
+    model: str = "mock"
+    max_output_tokens: int = 1000
 
     def __init__(self, responses: list[ProviderResponse]) -> None:
         self._responses = list(responses)
@@ -49,6 +51,9 @@ class MockProvider(Provider):
         if response.reasoning_text:
             yield ReasoningDelta(text=response.reasoning_text)
 
+        if response.text:
+            yield TextDelta(text=response.text)
+
         if response.is_tool_call:
             import json
 
@@ -60,16 +65,15 @@ class MockProvider(Provider):
                     id=ref.id,
                     args_fragment=json.dumps(ref.args),
                 )
-        else:
-            text = response.text or ""
-            if text:
-                yield TextDelta(text=text)
 
         yield Completed(
             input_tokens=response.input_tokens,
             output_tokens=response.output_tokens,
             reasoning_tokens=response.reasoning_tokens,
             reasoning_metadata=response.reasoning_metadata,
+            cache_read_tokens=response.cache_read_tokens,
+            cache_write_tokens=response.cache_write_tokens,
+            stop_reason=response.stop_reason,
         )
 
     async def acomplete(

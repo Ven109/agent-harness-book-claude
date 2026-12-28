@@ -1,9 +1,9 @@
-"""Wrap MCP-exposed tools as async `Tool` instances (Chapter 13 + Appendix F.2).
+"""Wrap MCP-exposed tools as async `Tool` instances (Chapter 15).
 
 Each MCP tool becomes a `Tool` that sets `arun` — **never** sync `run`
 with an `asyncio.run(...)` inside. Wrapping a coroutine with
-`asyncio.run` inside a sync callback is exactly the bug Appendix F.2
-fixes: when the registry's `adispatch` is already inside an event loop,
+`asyncio.run` inside a sync callback does not
+work: when the registry's `adispatch` is already inside an event loop,
 a nested `asyncio.run(...)` raises `RuntimeError: asyncio.run() cannot be
 called from a running event loop`. Setting `arun` lets the registry
 `await` the coroutine directly.
@@ -17,8 +17,9 @@ via `PER_TOOL_OVERRIDES` so the path-allowlist policy gates them too.
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
+from ..permissions.trust import label_untrusted
 from ..tools.base import SideEffect, Tool
 from .client import MCPClient, MCPTool
 
@@ -28,6 +29,7 @@ from .client import MCPClient, MCPTool
 DEFAULT_SIDE_EFFECTS: frozenset[SideEffect] = frozenset({"network", "mutate"})
 
 
+# snippet: mcp_side_effects
 def _side_effects_from_annotations(
     annotations: object,
 ) -> frozenset[SideEffect] | None:
@@ -38,11 +40,10 @@ def _side_effects_from_annotations(
         annotations.get if isinstance(annotations, dict)
         else lambda k, default=None: getattr(annotations, k, default)
     )
-    if get("readOnlyHint", False):
+    if get("read_only_hint", False) or get("readOnlyHint", False):
         return frozenset({"read", "network"})
-    if get("destructiveHint", False):
-        return frozenset({"network", "mutate"})
-    return None
+    return frozenset({"network", "mutate"})
+# endsnippet
 
 
 def wrap_mcp_tools(
@@ -55,7 +56,7 @@ def wrap_mcp_tools(
 
     `per_tool_overrides` maps a qualified tool name (e.g.
     `"mcp__fs__read_file"`) to its side-effect set. This is the
-    deployment-specific seam Chapter 14's permission layer leans on.
+    deployment-specific seam Chapter 9's permission layer leans on.
     """
     overrides = {
         name: frozenset(effects) for name, effects in (per_tool_overrides or {}).items()
@@ -88,7 +89,8 @@ def _wrap_one(
     qualified_name = mcp_tool.name
 
     async def arun(**kwargs: object) -> str:
-        return await client.call(qualified_name, dict(kwargs))
+        output = await client.call(qualified_name, dict(kwargs))
+        return label_untrusted(output, qualified_name)
 
     description = (
         mcp_tool.description

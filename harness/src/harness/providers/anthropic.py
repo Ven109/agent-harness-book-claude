@@ -1,18 +1,20 @@
-"""AnthropicProvider — adapter to the official `anthropic` SDK (Ch 3, Ch 5).
+"""AnthropicProvider: adapter to the official `anthropic` SDK (Ch 3, 4, 10).
 
-- Ch 3 defines the sync `complete` shape and the internal-to-Anthropic
-  message translation helpers.
-- Ch 5 promotes the provider to an async streaming adapter implementing
-  the `astream` / `acomplete` protocol.
-- Extended thinking (Anthropic's name for reasoning) is enabled via
-  ``enable_thinking=True`` + ``thinking_budget_tokens``. When enabled,
-  ``ReasoningBlock`` blocks are preserved in the transcript on subsequent
-  turns — Anthropic requires this when thinking is combined with tools.
+Three decisions matter here:
+
+- Assistant turns are replayed exactly as the API returned them. Current
+  Claude models verify that thinking blocks belong to the conversation they
+  came from, so rebuilding a turn from our own types can be rejected.
+- Thinking depth is set with `effort`. Current models reject fixed thinking
+  budgets.
+- Prompt caching is on by default. An agent loop resends its whole history
+  every turn, so it is the largest saving available.
 """
 
 from __future__ import annotations
 
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any, Literal
 
 from ..messages import (
     Block,
@@ -36,64 +38,60 @@ from .base import (
 )
 
 
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+# Where a Claude turn keeps its original content blocks for replay.
+RAW_CONTENT = "anthropic_content"
+
+_STOP_REASONS = {"stop_sequence": "end_turn", "schema_enforcement_failed": "refusal"}
+
+
 class AnthropicProvider(Provider):
-    """Adapter for Anthropic's Messages API with streaming + extended thinking."""
+    """Adapter for Anthropic's Messages API."""
 
     name: str = "anthropic"
 
+    # snippet: anthropic_adapter
     def __init__(
         self,
-        model: str = "claude-sonnet-4-6",
+        model: str = "claude-sonnet-5-6",
         client: Any | None = None,
-        max_tokens: int = 4096,
-        enable_thinking: bool = False,
-        thinking_budget_tokens: int = 2000,
+        max_output_tokens: int = 16_000,
+        effort: Effort | None = None,
+        show_thinking: bool = False,
+        cache: bool = True,
     ) -> None:
         self.model = model
-        self.max_tokens = max_tokens
-        self.enable_thinking = enable_thinking
-        self.thinking_budget_tokens = thinking_budget_tokens
-        if enable_thinking and max_tokens <= thinking_budget_tokens:
-            # max_tokens is the cap across thinking + answer. Leave headroom
-            # for the final answer, otherwise the API rejects the request.
-            raise ValueError(
-                f"max_tokens ({max_tokens}) must exceed "
-                f"thinking_budget_tokens ({thinking_budget_tokens})"
-            )
+        self.max_output_tokens = max_output_tokens
+        self.effort = effort
+        self.show_thinking = show_thinking
+        self.cache = cache
         if client is None:
-            # Import the specific symbol (not `import anthropic`) so there's no
-            # ambiguity with this module's own name, `harness.providers.anthropic`.
-            from anthropic import AsyncAnthropic  # external SDK
+            from anthropic import AsyncAnthropic
 
             client = AsyncAnthropic()
         self._client = client
-
-    # ------------------------------------------------------------------
-    # Streaming entry point (Ch 5).
-    # ------------------------------------------------------------------
 
     async def astream(
         self, transcript: Transcript, tools: list[dict]
     ) -> AsyncIterator[StreamEvent]:
         kwargs: dict[str, Any] = {
             "model": self.model,
-            "max_tokens": self.max_tokens,
-            "messages": [_to_anthropic(m, self.enable_thinking)
-                          for m in transcript.messages],
-            "tools": tools,
+            "max_tokens": self.max_output_tokens,
+            "messages": [_to_anthropic(m) for m in transcript.messages],
         }
+        if tools:
+            kwargs["tools"] = tools
         if transcript.system:
             kwargs["system"] = transcript.system
-        if self.enable_thinking:
-            kwargs["thinking"] = {
-                "type": "enabled",
-                "budget_tokens": self.thinking_budget_tokens,
-            }
-        # Parallel tool use is Anthropic's default and we handle it natively:
-        # `accumulate` collects every tool_use into a ToolCallRef, the loop
-        # dispatches them sequentially in arrival order, one tool_result
-        # message per call. Letting the model batch saves turns on tasks
-        # that naturally want several reads at once.
+        if self.cache:
+            # Caches everything up to the last block, so each turn reads the
+            # previous turn's prefix and writes only what is new.
+            kwargs["cache_control"] = {"type": "ephemeral"}
+        if self.effort is not None:
+            kwargs["output_config"] = {"effort": self.effort}
+        if self.show_thinking:
+            kwargs["thinking"] = {"type": "adaptive", "display": "summarized"}
 
         current_tool_id: str | None = None
         async with self._client.messages.stream(**kwargs) as stream:
@@ -103,53 +101,54 @@ class AnthropicProvider(Provider):
                     current_tool_id = event.id
                 if event is not None:
                     yield event
-
             final = await stream.get_final_message()
-            # Anthropic reports thinking tokens under `cache_creation_input_tokens`
-            # historically; newer API exposes them in `usage.output_tokens` already.
-            # We use output_tokens as the canonical total and leave reasoning_tokens
-            # at 0 unless the SDK surfaces a specific field.
-            reasoning_tokens = int(
-                getattr(final.usage, "cache_creation_input_tokens", 0) or 0
-            )
-            yield Completed(
-                input_tokens=final.usage.input_tokens,
-                output_tokens=final.usage.output_tokens,
-                reasoning_tokens=reasoning_tokens,
-            )
+
+        usage = final.usage
+        read = usage.cache_read_input_tokens or 0
+        written = usage.cache_creation_input_tokens or 0
+        details = getattr(usage, "output_tokens_details", None)
+        yield Completed(
+            # Anthropic's input_tokens leaves out cached tokens. Ours does not.
+            input_tokens=usage.input_tokens + read + written,
+            output_tokens=usage.output_tokens,
+            reasoning_tokens=getattr(details, "thinking_tokens", 0) or 0,
+            reasoning_metadata={RAW_CONTENT: [
+                b.model_dump(mode="json", exclude_none=True) for b in final.content
+            ]},
+            cache_read_tokens=read,
+            cache_write_tokens=written,
+            stop_reason=_STOP_REASONS.get(
+                final.stop_reason or "", final.stop_reason or "end_turn"
+            ),
+        )
+    # endsnippet
 
     async def acomplete(
         self, transcript: Transcript, tools: list[dict]
     ) -> ProviderResponse:
         return await accumulate(self.astream(transcript, tools))
 
-    # ------------------------------------------------------------------
-    # Non-streaming convenience — retained for scripts and tests that
-    # don't need streaming and want to hit the sync SDK surface.
-    # ------------------------------------------------------------------
-
-    async def complete(
-        self, transcript: Transcript, tools: list[dict]
-    ) -> ProviderResponse:
-        return await self.acomplete(transcript, tools)
-
 
 # ----------------------------------------------------------------------
-# Translation — internal transcript ↔ Anthropic wire format.
+# Translation between our transcript and Anthropic's wire format.
 # ----------------------------------------------------------------------
 
 
-def _to_anthropic(message: Message, keep_reasoning: bool) -> dict:
-    content: list[dict] = []
+# snippet: to_anthropic
+def _to_anthropic(message: Message) -> dict:
+    """Replay Claude's own turns verbatim; rebuild everything else."""
     for block in message.blocks:
-        if isinstance(block, ReasoningBlock) and not keep_reasoning:
-            # Drop reasoning when thinking isn't enabled for the next turn —
-            # the API rejects a `thinking` block without the extended-thinking
-            # feature active. With `keep_reasoning=True`, the signature in
-            # `metadata["signature"]` is required for the API to accept it.
-            continue
-        content.append(_block_to_anthropic(block))
-    return {"role": message.role, "content": content}
+        if isinstance(block, ReasoningBlock) and RAW_CONTENT in block.metadata:
+            return {"role": message.role, "content": block.metadata[RAW_CONTENT]}
+    # Another vendor's reasoning means nothing to Claude, and the API rejects
+    # empty text blocks, so both are dropped.
+    content = [
+        _block_to_anthropic(b) for b in message.blocks
+        if not isinstance(b, ReasoningBlock)
+        and not (isinstance(b, TextBlock) and not b.text)
+    ]
+    return {"role": message.role, "content": content or "(no text)"}
+# endsnippet
 
 
 def _block_to_anthropic(block: Block) -> dict:
@@ -165,15 +164,8 @@ def _block_to_anthropic(block: Block) -> dict:
                 "content": c,
                 "is_error": err,
             }
-        case ReasoningBlock(text=t, metadata=meta):
-            # Anthropic requires both the thinking text AND the opaque
-            # `signature` field on round-trip. The signature is stored
-            # in metadata when the block was first emitted.
-            out: dict[str, Any] = {"type": "thinking", "thinking": t}
-            signature = meta.get("signature")
-            if signature:
-                out["signature"] = signature
-            return out
+        case _:
+            raise TypeError(f"cannot send {type(block).__name__} to Anthropic")
 
 
 def _translate(raw: Any, current_tool_id: str | None) -> StreamEvent | None:

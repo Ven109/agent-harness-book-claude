@@ -99,8 +99,8 @@ class Message:
         Reasoning (if emitted) goes in first as a `ReasoningBlock`. One
         `ToolCall` block is emitted per entry in `response.tool_calls` —
         preserving batched (parallel) tool invocations as separate blocks
-        in a single assistant message. If there are no tool calls, the
-        text answer lands as a single `TextBlock`. Vendor-specific
+        in a single assistant message, after any text the model wrote
+        first. If there are no tool calls, the answer is one `TextBlock`. Vendor-specific
         metadata — Anthropic signature, OpenAI encrypted reasoning items —
         is merged into `ReasoningBlock.metadata` for round-trip.
         """
@@ -123,6 +123,8 @@ class Message:
 
         tool_calls = getattr(response, "tool_calls", ())
         if tool_calls:
+            if response.text:
+                blocks.append(TextBlock(text=response.text))
             for ref in tool_calls:
                 blocks.append(ToolCall(
                     id=getattr(ref, "id", "") or "",
@@ -135,7 +137,7 @@ class Message:
         return cls(role="assistant", blocks=blocks)
 
     # ------------------------------------------------------------------
-    # Serialization helpers — used by Ch 21 checkpointing.
+    # Serialization helpers — used by Ch 18 checkpointing.
     # ------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
@@ -180,7 +182,7 @@ class Transcript:
         return len(self.messages)
 
     # ------------------------------------------------------------------
-    # Serialization — Ch 21 checkpointing writes these to disk.
+    # Serialization — Ch 18 checkpointing writes these to disk.
     # ------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:

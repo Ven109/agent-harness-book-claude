@@ -25,7 +25,7 @@ class LocalProvider(OpenAIProvider):
         base_url: str = "http://localhost:8000/v1",
         api_key: str = "not-needed",
         client: Any | None = None,
-        max_tokens: int = 4096,
+        max_output_tokens: int = 4096,
     ) -> None:
         if client is None:
             # Import the specific symbol so there's no ambiguity with the
@@ -33,4 +33,4 @@ class LocalProvider(OpenAIProvider):
             from openai import AsyncOpenAI  # external SDK
 
             client = AsyncOpenAI(base_url=base_url, api_key=api_key)
-        super().__init__(model=model, client=client, max_tokens=max_tokens)
+        super().__init__(model=model, client=client, max_output_tokens=max_output_tokens)

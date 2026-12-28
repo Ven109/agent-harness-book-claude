@@ -1,0 +1,9 @@
+crash before saving (exit code 1), restart:
+  tool says: [already done as call-1] paid 90 EUR
+  agent says: Invoice inv_7 is paid.
+  payments at the bank: 1
+crash during the call (exit code 1), restart:
+  tool says: pay: this exact call was interrupted earlier and its outcome is unknown. Check the current state before retrying.
+  tool says: inv_7 90
+  agent says: Invoice inv_7 is paid.
+  payments at the bank: 1

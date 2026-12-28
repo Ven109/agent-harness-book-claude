@@ -1,4 +1,4 @@
-"""Permission manager, request/outcome types, and built-in policies (Chapter 14).
+"""Permission manager, request/outcome types, and built-in policies (Chapter 9).
 
 A `PermissionManager` is a small pipeline the registry calls before every
 tool dispatch. It holds a policy (a callable that returns an `allow` /
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -77,6 +78,7 @@ def always_deny() -> Policy:
     return _check
 
 
+# snippet: by_side_effect
 def by_side_effect(
     read: Decision = "allow",
     write: Decision = "ask",
@@ -88,7 +90,7 @@ def by_side_effect(
 
     `filesystem` is advisory — path gating lives in `path_allowlist`. We
     keep it at `allow` by default so composing `path_allowlist` then
-    `by_side_effect` gives the expected behaviour (path check runs first;
+    `by_side_effect` gives the expected behavior (path check runs first;
     side-effect severity applies afterwards).
     """
 
@@ -112,6 +114,7 @@ def by_side_effect(
         return PermissionOutcome(d, f"side-effect {src!r} -> {d}")
 
     return _check
+# endsnippet
 
 
 def path_allowlist(allowed_dirs: list[str | Path]) -> Policy:
@@ -157,6 +160,28 @@ def path_allowlist(allowed_dirs: list[str | Path]) -> Policy:
         )
 
     return _check
+
+
+# snippet: named_by_user
+def named_by_user(user_message: str, argument: str) -> Policy:
+    """Ask before a call whose target the user never mentioned.
+
+    Text the agent read may influence what it writes. Who receives it has to
+    come from the user. `argument` is the parameter that holds the target.
+    """
+
+    named = set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", user_message.lower()))
+
+    def _check(req: PermissionRequest) -> PermissionOutcome:
+        if argument not in req.args:
+            return PermissionOutcome("allow", f"no {argument!r} argument")
+        target = str(req.args[argument]).strip().lower()
+        if target in named:
+            return PermissionOutcome("allow", f"the user named {target}")
+        return PermissionOutcome("ask", f"the user never mentioned {target}")
+
+    return _check
+# endsnippet
 
 
 def compose(*policies: Policy) -> Policy:

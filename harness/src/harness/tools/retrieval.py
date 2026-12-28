@@ -1,4 +1,4 @@
-"""BM25 DocumentIndex + edge-placed `search_docs` tool (Chapter 10).
+"""BM25 DocumentIndex + edge-placed `search_docs` tool (Chapter 12).
 
 - `Chunk` / `SearchHit` are plain dataclasses the agent can reason about
   (doc_id, chunk_id, score).

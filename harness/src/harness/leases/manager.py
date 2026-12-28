@@ -1,6 +1,6 @@
 """LeaseManager — exclusive-write leases for parallel sub-agents (Chapter 17).
 
-Plus the leased file tools (Appendix F.2): because these acquire / check the
+Plus the leased file tools: because these acquire / check the
 lease manager, they must be async tools. The earlier-draft versions used
 `asyncio.get_event_loop().run_until_complete(...)` inside a sync tool, which
 raises `RuntimeError: This event loop is already running` when dispatched
@@ -51,6 +51,7 @@ class LeaseManager:
     _leases: dict[str, Lease] = field(default_factory=dict)
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
+    # snippet: lease_acquire
     async def acquire(
         self,
         resource: str,
@@ -76,6 +77,7 @@ class LeaseManager:
             )
             self._leases[resource] = lease
             return lease
+    # endsnippet
 
     async def release(self, lease: Lease) -> None:
         """Release `lease`. Silent no-op if the token doesn't match (the
@@ -117,7 +119,7 @@ class LeaseManager:
 
 
 # ---------------------------------------------------------------------------
-# Leased file tools — Appendix F.2
+# Leased file tools
 # ---------------------------------------------------------------------------
 
 

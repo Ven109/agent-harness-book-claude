@@ -1,4 +1,4 @@
-"""jsonschema-based argument validation — Chapter 6.
+"""jsonschema-based argument validation — Chapter 4.
 
 Tool arguments emitted by the model are validated against the tool's
 `input_schema` before dispatch. A failure returns a structured error

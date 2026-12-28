@@ -1,7 +1,57 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
 
 @source "../../../content/**/*.md";
+
+@theme static {
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", var(--font-sans);
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-petrol-50: #effafa;
+  --color-petrol-100: #d3f0f1;
+  --color-petrol-200: #aae0e3;
+  --color-petrol-300: #74c8ce;
+  --color-petrol-400: #3ba8b1;
+  --color-petrol-500: #1f8b95;
+  --color-petrol-600: #17707a;
+  --color-petrol-700: #155963;
+  --color-petrol-800: #154852;
+  --color-petrol-900: #113640;
+  --color-petrol-950: #0a222a;
+}
+
+/* Chart roles. The hues and their order are a colorblind-checked set, with
+   separate steps for dark mode. Status colors never stand for a series. */
+:root {
+  --c1: #257de0;
+  --c2: #f47230;
+  --c3: #00b894;
+  --c4: #f2a600;
+  --good: #0aac23;
+  --bad: #dc3c3d;
+  --warn: #fbb315;
+  --lab: #ffffff;
+  --grid: #e4e9ee;
+}
+.dark {
+  --c1: #338ced;
+  --c2: #e76624;
+  --c3: #00a888;
+  --c4: #d28e05;
+  --lab: #141b22;
+  --grid: #26313b;
+}
+
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 
 /* -----------------------------------------------------------------
  * Print: always light, regardless of site theme.
@@ -34,6 +84,9 @@
   [class*="UContentSurround"] {
     display: none !important;
   }
+
+  /* Labs need a screen. The text around them stands on its own. */
+  .lab { display: none !important; }
 
   /* Fallback: if the plugin didn't run, still give the page a legible
      white background and dark text at the body level. Nuxt UI tokens

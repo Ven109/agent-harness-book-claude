@@ -1,0 +1,15 @@
+-> shell python -m unittest 2>&1 | tail -1
+   FAILED (failures=2)
+   [exit code 0]
+-> shell cat cart.py
+   def total(prices, discount_percent=0):
+       """Sum of all prices, minus the discount."""
+       return round(sum(prices) - discount_percent, 2)
+   [exit code 0]
+-> shell sed -i 's|sum(prices) - discount_percent|sum(prices) * (1 - discount_percent / 100)|' cart.py
+   [exit code 0]
+-> shell python -m unittest 2>&1 | tail -1
+   OK
+   [exit code 0]
+Fixed: the discount is now a percentage. All three tests pass.
+[5 turns, $0.0028]

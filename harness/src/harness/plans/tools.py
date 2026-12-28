@@ -4,7 +4,7 @@ Consolidated into one module per the companion repo layout: `Plan`, `Step`,
 `Postcondition`, `StepStatus`, `PlanHolder`, and the tool factory functions
 (`plan_create`, `plan_mark_step_done`, `plan_mark_postcondition`, `plan_show`)
 live together because they are a single cohesive unit — the agent only sees
-them through the tools, and the checkpointer (Ch 21) serializes them via
+them through the tools, and the checkpointer (Ch 18) serializes them via
 `Plan.to_dict()` / `Plan.from_dict()`.
 
 The harness enforces completion in `arun`: a model's final answer is rejected
@@ -112,9 +112,11 @@ class Plan:
     def all_postconditions_satisfied(self) -> bool:
         return all(pc.satisfied for pc in self.postconditions)
 
+    # snippet: plan_gate
     def is_ready_to_finalize(self) -> bool:
         """The gate. Every step terminal AND every postcondition satisfied."""
         return self.all_steps_terminal() and self.all_postconditions_satisfied()
+    # endsnippet
 
     def to_render(self) -> str:
         """Markdown-ish render the model can read back."""
@@ -140,7 +142,7 @@ class Plan:
                 lines.append(f"     evidence: {pc.evidence}")
         return "\n".join(lines)
 
-    # --- serialization (Ch 21 checkpointing) ----------------------------------
+    # --- serialization (Ch 18 checkpointing) ----------------------------------
 
     def to_dict(self) -> dict:
         """Serialize to a JSON-friendly dict. Used by the Checkpointer."""

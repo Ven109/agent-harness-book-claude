@@ -1,6 +1,6 @@
 """Tool dataclass and SideEffect literal — built in Chapter 4.
 
-Extended in Appendix F.2 with an optional async `arun` callable so
+A tool has either a sync `run` or an async `arun`, so
 tools that are naturally async (MCP, sub-agent spawning, lease
 acquisition) don't have to bridge through `asyncio.run(...)` inside a
 sync dispatcher. Exactly one of `run` / `arun` must be set.

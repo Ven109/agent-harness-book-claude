@@ -1,14 +1,8 @@
-"""ToolRegistry.adispatch — Chapters 4, 6, 14, Appendix F.2.
+"""ToolRegistry: one door for every tool call (Chapters 4, 9 and 18).
 
-- Ch 4 introduces `dispatch` (structured errors, close-match suggestions).
-- Ch 6 adds schema validation + loop detection before dispatch.
-- Ch 14 promotes the primary entry point to async `adispatch` with
-  PermissionManager integration. (The manager itself is in another
-  batch; this registry type-hints it via `typing.TYPE_CHECKING`.)
-- Appendix F.2 settles on `adispatch` as the primary entry point:
-  await `tool.arun` if set, else run `tool.run` on the default
-  thread pool via `asyncio.to_thread` so blocking I/O never stalls
-  the event loop.
+`adispatch` checks the name, the arguments, loops and permissions, and only
+then runs the tool. Synchronous tools run in a thread, so blocking I/O never
+stalls the event loop.
 """
 
 from __future__ import annotations
@@ -39,6 +33,7 @@ class ToolRegistry:
     permission_manager: "PermissionManager | None" = field(default=None)
     checkpointer: Any | None = field(default=None)
     session_id: str | None = field(default=None)
+    loop_guard: Any | None = field(default=None)
     _call_history: list[tuple[str, str]] = field(default_factory=list, init=False)
 
     def __init__(
@@ -48,11 +43,13 @@ class ToolRegistry:
         permission_manager: "PermissionManager | None" = None,
         checkpointer: Any | None = None,
         session_id: str | None = None,
+        loop_guard: Any | None = None,
     ) -> None:
         self.tools = {}
         self.permission_manager = permission_manager
         self.checkpointer = checkpointer
         self.session_id = session_id
+        self.loop_guard = loop_guard
         self._call_history = []
         if tools is None:
             return
@@ -72,59 +69,93 @@ class ToolRegistry:
             raise ValueError(f"duplicate tool name: {tool.name}")
         self.tools[tool.name] = tool
 
+    def with_guards(
+        self,
+        permission_manager: PermissionManager | None,
+        checkpointer: Any | None,
+        session_id: str | None,
+    ) -> ToolRegistry:
+        """This registry plus the run's guards. Its own settings win."""
+        guarded = ToolRegistry(
+            self.tools,
+            permission_manager=self.permission_manager or permission_manager,
+            checkpointer=self.checkpointer or checkpointer,
+            session_id=self.session_id or session_id,
+            loop_guard=self.loop_guard,
+        )
+        guarded._call_history = self._call_history  # shared across turns
+        return guarded
+
     def schemas(self) -> list[dict]:
         return [t.schema_for_provider() for t in self.tools.values()]
 
     # ------------------------------------------------------------------
-    # Primary async dispatch (Appendix F.2).
+    # Primary async dispatch.
     # ------------------------------------------------------------------
 
+    # snippet: adispatch
     async def adispatch(self, name: str, args: dict, call_id: str) -> ToolResult:
-        """Dispatch a tool call and return a structured result.
+        """Run one tool call through every guard. Never raises.
 
-        The registry never raises — unknown tools, validation errors,
-        detected loops, permission denials, and tool exceptions are all
-        converted to `ToolResult(..., is_error=True)` so the model gets
-        a chance to recover on the next turn.
+        Unknown tools, bad arguments, denials, loops and exceptions all come
+        back as error results, so the model can read them and recover.
         """
         if name not in self.tools:
             return self._unknown_tool(name, call_id)
-
         tool = self.tools[name]
-        errors = validate(args, tool.input_schema)
-        if errors:
-            return self._validation_failure(name, errors, call_id)
 
-        # Permission gate (Ch 14). The manager itself ships in another batch.
+        if errors := validate(args, tool.input_schema):
+            return self._validation_failure(name, errors, call_id)
+        if self._is_loop(name, args):
+            return self._loop_failure(name, call_id)
         if self.permission_manager is not None:
             outcome = await self.permission_manager.check(tool, args)
-            if getattr(outcome, "decision", None) == "deny":
+            if outcome.decision != "allow":  # fail closed on anything unexpected
                 return ToolResult(
-                    call_id=call_id,
-                    content=f"{name}: permission denied — {outcome.reason}",
+                    call_id, f"{name}: permission denied: {outcome.reason}",
                     is_error=True,
                 )
 
-        self._record(name, args)
-        loop_result = self._check_loop(name, args, call_id)
-        if loop_result is not None:
-            return loop_result
+        # Side effects are logged before they run, and replayed, not repeated.
+        store, session_id = self.checkpointer, self.session_id
+        if not tool.side_effects & {"write", "mutate"}:
+            store = None
+        if store is not None and session_id is not None:
+            key = store.compute_idempotency_key(session_id, name, args)
+            prior = await store.find_unsaved_call(session_id, key)
+            if prior is not None and prior["status"] == "completed":
+                return ToolResult(
+                    call_id,
+                    f"[already done as {prior['call_id']}] {prior['result_text']}",
+                )
+            if prior is not None:
+                return ToolResult(
+                    call_id,
+                    f"{name}: this exact call was interrupted earlier and its "
+                    "outcome is unknown. Check the current state before retrying.",
+                    is_error=True,
+                )
+            await store.record_tool_call_issued(session_id, call_id, name, args, key)
 
         try:
             if tool.arun is not None:
                 content = await tool.arun(**args)
             else:
-                # Sync tool — run on the default thread pool so blocking
-                # I/O doesn't freeze the event loop.
-                assert tool.run is not None  # enforced in Tool.__post_init__
+                # A thread keeps blocking I/O off the event loop.
+                assert tool.run is not None
                 content = await asyncio.to_thread(tool.run, **args)
-        except Exception as e:
-            return ToolResult(
-                call_id=call_id,
-                content=f"{name} raised {type(e).__name__}: {e}",
-                is_error=True,
+            result = ToolResult(call_id, content)
+        except Exception as e:  # noqa: BLE001 - the model gets the error
+            result = ToolResult(
+                call_id, f"{name} raised {type(e).__name__}: {e}", is_error=True
             )
-        return ToolResult(call_id=call_id, content=content)
+
+        if store is not None and session_id is not None:
+            await store.record_tool_call_result(
+                session_id, call_id, result.content, not result.is_error
+            )
+        return result
+    # endsnippet
 
     # ------------------------------------------------------------------
     # Helpers.
@@ -132,7 +163,7 @@ class ToolRegistry:
 
     def _unknown_tool(self, name: str, call_id: str) -> ToolResult:
         # Cutoff=0.5 is deliberately lenient: it matches 'calculator' → 'calc'
-        # (Ch 6's canonical test case). The default 0.6 misses that.
+        # (Ch 4's canonical test case). The default 0.6 misses that.
         close = difflib.get_close_matches(
             name, list(self.tools.keys()), n=1, cutoff=0.5
         )
@@ -156,26 +187,24 @@ class ToolRegistry:
             is_error=True,
         )
 
-    def _record(self, name: str, args: dict) -> None:
+    def _is_loop(self, name: str, args: dict) -> bool:
+        """Record the call; True if it repeats the last ones exactly."""
+        if self.loop_guard is not None:
+            looping = self.loop_guard.is_looping(name, args)
+            self.loop_guard.record_call(name, args)
+            return looping
         self._call_history.append((name, json.dumps(args, sort_keys=True)))
-        if len(self._call_history) > 100:
-            self._call_history = self._call_history[-100:]
+        del self._call_history[:-MAX_REPEAT_CALLS]
+        return (
+            len(self._call_history) == MAX_REPEAT_CALLS
+            and len(set(self._call_history)) == 1
+        )
 
-    def _check_loop(
-        self, name: str, args: dict, call_id: str
-    ) -> ToolResult | None:
-        key = (name, json.dumps(args, sort_keys=True))
-        window = self._call_history[-MAX_REPEAT_CALLS:]
-        repeats = sum(1 for k in window if k == key)
-        if repeats >= MAX_REPEAT_CALLS:
-            return ToolResult(
-                call_id=call_id,
-                content=(
-                    f"tool-call loop detected: {name} called with identical "
-                    f"arguments {MAX_REPEAT_CALLS} times in a row. "
-                    "Try a different approach or different arguments, or "
-                    "stop and return your current best answer."
-                ),
-                is_error=True,
-            )
-        return None
+    def _loop_failure(self, name: str, call_id: str) -> ToolResult:
+        return ToolResult(
+            call_id,
+            f"tool-call loop detected: {name} was called repeatedly with "
+            "identical arguments. Try different arguments, another tool, or "
+            "give your current best answer.",
+            is_error=True,
+        )

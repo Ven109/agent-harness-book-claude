@@ -1,0 +1,9 @@
+in every prompt: 22 tokens, when loaded: 115 tokens
+
+without skill: broken rules ['first line', 'line format', 'code names', 'invoice warning']
+  ## v1.4
+  - fix total() in cart.py
+with skill: broken rules []
+  Version 1.4
+  Fixed: discounts are now taken as a percentage.
+  Please check invoices from the last 30 days.

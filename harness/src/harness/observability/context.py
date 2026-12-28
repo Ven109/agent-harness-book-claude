@@ -1,4 +1,4 @@
-"""Contextvar plumbing for the current SessionContext — Chapter 18.
+"""Contextvar plumbing for the current SessionContext — Chapter 5.
 
 `contextvars` (not thread-locals) because the harness is async and uses
 `asyncio.gather` for parallel sub-agents. A thread-local would leak contexts
@@ -32,7 +32,7 @@ def get_current_session_context() -> SessionContext:
     """Return the current SessionContext.
 
     Raises `RuntimeError` when no context has been set — callers that want
-    an optional lookup should catch this. The spawner (Ch 15) falls back to
+    an optional lookup should catch this. The spawner (Ch 17) falls back to
     a fresh `SessionContext()` when none is installed, so sub-agents still
     emit spans in standalone tests.
     """

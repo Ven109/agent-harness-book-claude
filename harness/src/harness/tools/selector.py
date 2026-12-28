@@ -1,4 +1,4 @@
-"""ToolCatalog + BM25 tool selection (Chapter 12).
+"""ToolCatalog + BM25 tool selection (Chapter 15).
 
 The catalog is *the* durable tool index for a session. It owns:
 
@@ -97,6 +97,7 @@ class ToolCatalog:
     def all_names(self) -> list[str]:
         return list(self._by_name.keys())
 
+    # snippet: select
     def select(
         self,
         query: str,
@@ -109,8 +110,13 @@ class ToolCatalog:
         (they consume slots against `k`). Unknown names in `must_include`
         are silently skipped — they may not have been registered yet.
         """
+        # Everything fits: skip ranking. BM25 scores are zero or negative on
+        # tiny corpora, which used to leave the agent with no tools at all.
+        if len(self.tools) <= k:
+            return list(self.tools)
+
         must = set(must_include or ())
-        pinned = [self._by_name[n] for n in must if n in self._by_name]
+        pinned = [t for t in self.tools if t.name in must]
 
         picks: list[Tool] = list(pinned)
         seen = {t.name for t in pinned}
@@ -133,7 +139,11 @@ class ToolCatalog:
                     seen.add(tool.name)
                     remaining -= 1
 
-        return picks
+        # Catalog order, not score order. The same set of tools then renders
+        # to the same bytes, which prompt caching depends on.
+        chosen = {t.name for t in picks}
+        return [t for t in self.tools if t.name in chosen]
+    # endsnippet
 
     # --- loop detection -----------------------------------------------
 

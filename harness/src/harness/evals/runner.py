@@ -1,14 +1,13 @@
-"""Eval harness — Chapter 19.
+"""Eval harness — Chapter 6.
 
 `EvalCase`, `EvalResult`, `EvalRunner`, and `_RecordingCatalog`. The recording
-catalog is the editorial-audit fix: the Chapter 19 sketch handwaved
-tool-call observation, but `required_tools` and `forbidden_tools` must
+catalog observes which tools were called: `required_tools` and `forbidden_tools` must
 actually work for the eval runner to be useful. `_RecordingCatalog` wraps a
 `ToolCatalog`, returns wrapped `Tool` instances whose `arun`/`run` record the
 dispatched name before delegating — so `EvalRunner.run_one` has a faithful
 list of what the model actually called.
 
-The runner consumes `arun`'s `AgentRunResult` (Appendix F.3). No `.summary`
+The runner consumes `arun`'s `AgentRunResult`. No `.summary`
 string hacks — the fields are read directly.
 """
 from __future__ import annotations
@@ -74,7 +73,7 @@ class EvalResult:
 class _RecordingCatalog:
     """Wraps a `ToolCatalog`, records dispatched tool names.
 
-    The catalog's public interface (Ch 12) is `select(query, k, must_include)`
+    The catalog's public interface (Ch 15) is `select(query, k, must_include)`
     plus the underlying `.tools` attribute. We delegate everything else to
     the inner catalog and intercept `select` to wrap every returned `Tool`.
     Each wrapped tool appends its name to `observed` the moment its

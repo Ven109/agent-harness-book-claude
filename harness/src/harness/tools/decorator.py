@@ -1,4 +1,4 @@
-"""`@tool` (sync) and `@async_tool` (async) decorators — Chapter 4, Appendix F.2.
+"""`@tool` (sync) and `@async_tool` (async) decorators — Chapter 4.
 
 `@tool` wraps a plain sync function and populates `Tool.run`.
 `@async_tool` wraps an `async def` function and populates `Tool.arun`.

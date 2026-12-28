@@ -2,7 +2,7 @@
 const on = reactive({ cache: false, turns: false, context: false, effort: false, batch: false, route: false })
 const levers = [
   { key: 'cache', label: 'Turn on prompt caching', risk: 'No quality risk' },
-  { key: 'turns', label: 'Need 9 turns fewer out of 30', risk: 'Better tools and instructions, usually helps quality' },
+  { key: 'turns', label: 'Need 21 turns instead of 30', risk: 'Better tools and instructions, usually helps quality' },
   { key: 'context', label: 'Halve what tools return', risk: 'Low risk, usually helps quality' },
   { key: 'batch', label: 'Run it as a batch', risk: 'No quality risk, but no live results' },
   { key: 'effort', label: 'Lower effort (assumed: 40% less output)', risk: 'Needs evals' },

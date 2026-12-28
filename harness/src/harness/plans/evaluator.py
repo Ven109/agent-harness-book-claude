@@ -1,4 +1,4 @@
-"""Generator and evaluator as separate agents (Chapter 15)."""
+"""Generator and evaluator as separate agents (Chapter 16)."""
 
 from __future__ import annotations
 

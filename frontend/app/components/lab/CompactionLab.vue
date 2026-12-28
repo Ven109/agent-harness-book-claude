@@ -6,8 +6,8 @@ const turns = 60
 const shown = ref('summary')
 const info: Record<string, { label: string, slot: 1 | 2 | 3 | 4, keep: string }> = {
   none: { label: 'Do nothing', slot: 1, keep: 'Keeps everything until the window is full. Then the run ends.' },
-  rolling: { label: 'Mask on every turn', slot: 2, keep: 'Removes old tool results as soon as they are three turns old. The context stays small, but every turn edits the history, so most of it is billed at the full price again.' },
-  mask: { label: 'Mask when full', slot: 1, keep: 'Drops the contents of old tool results in one go. The calls stay, so the agent can repeat one if it needs the data. Reasoning and decisions still pile up.' },
+  rolling: { label: 'Remove old results on every turn', slot: 2, keep: 'Removes old tool results as soon as they are three turns old. The context stays small, but every turn edits the history, so most of it is billed at the full price again.' },
+  mask: { label: 'Remove old results when full', slot: 1, keep: 'Drops the contents of old tool results in one go. The calls stay, so the agent can repeat one if it needs the data. Reasoning and decisions still pile up.' },
   summary: { label: 'Summarize', slot: 3, keep: 'Replaces old turns with a summary. Keeps going forever, but a summary loses things, most often rules about how to work. Our compactor therefore keeps everything the user wrote, word for word.' },
   reset: { label: 'Reset with a handoff', slot: 4, keep: 'Starts a fresh agent from a written note. The smallest context, but whatever the note leaves out is gone. Needs work that lives in files.' }
 }

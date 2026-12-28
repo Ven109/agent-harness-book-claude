@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const docs = [
   { id: 'refunds.md', text: 'Refunds are paid within 14 days to the original payment method. Orders over 500 dollars need approval by a manager.' },
-  { id: 'returns.md', text: 'Customers can send items back for 30 days. The label is included in the parcel. Opened software cannot be returned.' },
+  { id: 'returns.md', text: 'Customers can return items for 30 days. The label is included in the parcel. Opened software cannot be returned.' },
   { id: 'shipping.md', text: 'Standard delivery takes 3 to 5 days. Express delivery arrives the next working day before noon.' },
   { id: 'accounts.md', text: 'To close an account, the customer confirms by email. Data is deleted after 90 days.' },
   { id: 'warranty.md', text: 'Defective devices are repaired or replaced for 24 months. Water damage is not covered.' },
@@ -27,7 +27,7 @@ const found = computed(() => hits.value.filter(h => h.score > 0).length)
       </li>
     </TransitionGroup>
     <template #takeaway>
-      <span v-if="!found">No hits, although the answer is there. Word search does not know that "money back" means "refund". An agent can rephrase and search again, which is why simple search works better in a loop than on its own.</span>
+      <span v-if="!found">No hits. If the answer is there in other words, word search cannot see it: "money back" does not match "refund". An agent can rephrase and search again, which is why simple search works better in a loop than on its own.</span>
       <span v-else>{{ found }} of {{ docs.length }} documents match. Exact codes such as E-4031 are the strength of word search. Meaning is its weakness: try "get my money back".</span>
     </template>
   </LabFrame>

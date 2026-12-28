@@ -39,15 +39,6 @@
       "report": "Which harness is better therefore has no answer apart from the model, and a harness difference should be reported next to a rerun."
     }
   },
-  "survey": {
-    "by": "Guo et al.",
-    "title": "From Question Answering to Task Completion: A Survey on Agent System and Harness Design",
-    "date": "June 2026",
-    "url": "https://arxiv.org/abs/2606.20683",
-    "quotes": {
-      "six": "decompose the execution harness into six coupled runtime responsibilities: observation, context, control, action, state, and verification."
-    }
-  },
   "autoharness": {
     "by": "Lou et al.",
     "title": "AutoHarness: improving LLM agents by automatically synthesizing a code harness",
@@ -355,6 +346,15 @@
     "url": "https://arxiv.org/abs/2603.28052",
     "quotes": {
       "access": "richer access to prior experience can enable automated harness engineering."
+    }
+  },
+  "attacker": {
+    "by": "Nasr et al.",
+    "title": "The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against LLM Jailbreaks and Prompt Injections",
+    "date": "October 2025",
+    "url": "https://arxiv.org/abs/2510.09023",
+    "quotes": {
+      "most": "with attack success rate above 90% for most"
     }
   }
 }

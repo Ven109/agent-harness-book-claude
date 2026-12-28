@@ -50,7 +50,7 @@ useSeoMeta({ title: bookTitle, description: 'A hands-on book about the software 
 
     <UContainer class="pb-6">
       <h2 class="text-3xl font-bold text-highlighted">What would yours cost?</h2>
-      <p class="text-muted mt-2 max-w-prose">The most common surprise in production. Chapters 7, 19 and 20 explain every number in here.</p>
+      <p class="text-muted mt-2 max-w-prose">Cost surprises many teams in production. Chapters 7, 19 and 20 explain every number in here.</p>
       <CostCalculator />
     </UContainer>
   </div>

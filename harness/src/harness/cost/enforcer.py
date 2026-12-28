@@ -1,4 +1,4 @@
-"""BudgetEnforcer: hard USD caps, reserved before the call (Ch 8, Ch 20).
+"""BudgetEnforcer: hard USD caps, reserved before the call (Ch 20).
 
 Counting after the call lets one expensive turn overshoot the cap, and lets
 ten parallel sub-agents each pass the same check at the same moment. So a

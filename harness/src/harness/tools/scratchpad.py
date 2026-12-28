@@ -1,4 +1,4 @@
-"""Scratchpad — durable per-session key/value state exposed as tools (Chapter 9).
+"""Scratchpad — durable per-session key/value state exposed as tools (Chapter 12).
 
 The scratchpad is a filesystem-backed key/value store that survives
 compaction, process restarts, and session boundaries. It is exposed to the

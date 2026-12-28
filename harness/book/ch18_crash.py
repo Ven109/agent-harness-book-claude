@@ -1,4 +1,4 @@
-"""Chapter 18: kill the process in the worst moment, then carry on."""
+"""Chapter 18: kill the process at the worst moment, then carry on."""
 import asyncio
 import os
 import subprocess

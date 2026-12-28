@@ -1,4 +1,4 @@
-"""AnthropicProvider: adapter to the official `anthropic` SDK (Ch 3, 5, 9).
+"""AnthropicProvider: adapter to the official `anthropic` SDK (Ch 3, 4, 10).
 
 Three decisions matter here:
 

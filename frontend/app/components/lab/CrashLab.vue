@@ -4,7 +4,7 @@ const crash = ref(3)
 const design = ref('log')
 const charged = computed(() => crash.value >= 3)
 const outcome = computed(() => {
-  if (crash.value === 5) return { good: true, charges: 1, text: 'The checkpoint contains the result. The agent continues with the next step.' }
+  if (crash.value === 5 && design.value !== 'none') return { good: true, charges: 1, text: 'The checkpoint contains the result. The agent continues with the next step.' }
   if (design.value === 'none' || (design.value === 'checkpoint')) {
     const lost = design.value === 'none' ? 'The whole session is gone, so the user starts over.' : 'The last checkpoint is from before this call.'
     return charged.value

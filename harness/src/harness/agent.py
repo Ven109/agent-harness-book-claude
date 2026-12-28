@@ -1,4 +1,4 @@
-"""The agent loop (Chapters 2 to 20).
+"""The agent loop (Chapters 2 to 22).
 
 `arun` calls the model, runs the tools it asks for, and repeats until the
 model answers. Every subsystem in the book plugs in here as an optional

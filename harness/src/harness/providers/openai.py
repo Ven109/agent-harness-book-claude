@@ -1,4 +1,4 @@
-"""OpenAIProvider — adapter to the OpenAI Responses API (Ch 3, Ch 5).
+"""OpenAIProvider — adapter to the OpenAI Responses API (Ch 3, Ch 4).
 
 Uses `/v1/responses` rather than `/v1/chat/completions`:
 
@@ -8,8 +8,6 @@ Uses `/v1/responses` rather than `/v1/chat/completions`:
 - Tool calls and tool results are first-class typed input items, which
   maps cleanly to our internal `ToolCall` / `ToolResult` block types.
 
-Ch 3 shows a sync `complete()` against Responses; Ch 5 promotes the
-adapter to streaming via `astream` + `acomplete`.
 """
 
 from __future__ import annotations

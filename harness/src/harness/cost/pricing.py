@@ -1,4 +1,4 @@
-"""Token prices and the one function that turns usage into dollars (Ch 18).
+"""Token prices and the one function that turns usage into dollars (Ch 7).
 
 Prices live in `pricing.json`, dated and sourced. The book's calculators and
 its price table read the same file, so the three cannot drift apart.

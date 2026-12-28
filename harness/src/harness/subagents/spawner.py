@@ -1,4 +1,4 @@
-"""SubagentSpawner — budget-aware, one-level sub-agent delegation (Chapter 15).
+"""SubagentSpawner — budget-aware, one-level sub-agent delegation (Chapter 17).
 
 One level deep by construction: `spawn_subagent` is the only way to create a
 sub-agent, and it is exposed as a tool to the parent but not included in the
@@ -6,8 +6,8 @@ sub-agent's catalog. The spawner also enforces a per-session spawn budget via
 an internal counter, producing a `SubagentBudgetExceeded` that propagates to
 the caller (not swallowed into a zero-count result).
 
-The result type is `SubagentResult` but the real `arun` returns `AgentRunResult`
-(Appendix F.3). `tokens_used` and `iterations_used` flow through from that
+The result type is `SubagentResult` but the real `arun` returns `AgentRunResult`.
+`tokens_used` and `iterations_used` flow through from that
 result so cost attribution is faithful.
 """
 from __future__ import annotations

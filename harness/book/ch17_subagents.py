@@ -5,15 +5,15 @@ from harness.agent import arun
 from harness.cost.enforcer import BudgetEnforcer, BudgetExceeded
 from harness.subagents.spawner import SubagentSpawner
 from harness.subagents.subagent import SubagentSpec
-from harness.tools.decorator import tool
+from harness.tools.decorator import async_tool
 from harness.tools.selector import ToolCatalog
 from workshop import StandIn, say, use
 
 LOGS = ["web", "queue", "database", "mail"]
 
 
-@tool(side_effects={"read"})
-def read_log(name: str, page: int) -> str:
+@async_tool(side_effects={"read"})
+async def read_log(name: str, page: int) -> str:
     """Read one page of a log."""
     found = "disk full at 03:12\n" if (name, page) == ("database", 2) else ""
     return found + f"{name} page {page} line\n" * 300
@@ -62,13 +62,13 @@ async def main():
         turns, context, cost = await way()
         print(f"{label:14}{turns:>14}{context:>14,}{cost:>9.4f}")
 
-    small = BudgetEnforcer(max_usd=0.10)
+    small = BudgetEnforcer(max_usd=0.09)
     spawner = SubagentSpawner(StandIn(reader), CATALOG, budget_enforcer=small)
     spec = SubagentSpec("Check the web log.", "One line.", ["read_log"])
     results = await asyncio.gather(*(spawner.spawn(spec) for _ in range(4)),
                                    return_exceptions=True)
     stopped = sum(isinstance(r, BudgetExceeded) for r in results)
-    print(f"\nfour helpers, $0.10 together: {stopped} stopped, ${small.spent_usd:.4f} spent")
+    print(f"\nfour helpers, $0.09 together: {stopped} stopped, ${small.spent_usd:.4f} spent")
 
 
 asyncio.run(main())

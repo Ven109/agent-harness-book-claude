@@ -1,4 +1,4 @@
-"""Context reset with a written handoff (Chapter 10).
+"""Context reset with a written handoff (Chapter 16).
 
 Compaction shortens a conversation and carries on. A reset ends it: a fresh
 agent starts from a handoff note and the artifacts on disk.

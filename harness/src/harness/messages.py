@@ -137,7 +137,7 @@ class Message:
         return cls(role="assistant", blocks=blocks)
 
     # ------------------------------------------------------------------
-    # Serialization helpers — used by Ch 21 checkpointing.
+    # Serialization helpers — used by Ch 18 checkpointing.
     # ------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
@@ -182,7 +182,7 @@ class Transcript:
         return len(self.messages)
 
     # ------------------------------------------------------------------
-    # Serialization — Ch 21 checkpointing writes these to disk.
+    # Serialization — Ch 18 checkpointing writes these to disk.
     # ------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:

@@ -1,4 +1,4 @@
-"""Chapter 4: seven bad tool calls, and none of them crashes the agent."""
+"""Chapter 4: six bad tool calls and a good one. None of them crashes the agent."""
 import asyncio
 
 from harness.tools.registry import ToolRegistry

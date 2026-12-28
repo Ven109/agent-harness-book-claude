@@ -1,4 +1,4 @@
-"""Trust labels for tool output that came from outside (Ch 6).
+"""Trust labels for tool output that came from outside (Ch 9).
 
 A label is not a security boundary. It tells the model which text is data.
 The permission gate is what stops an injected instruction from acting.

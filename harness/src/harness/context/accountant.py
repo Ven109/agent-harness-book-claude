@@ -1,9 +1,9 @@
-"""ContextAccountant — per-component token budget and snapshots (Chapter 7).
+"""ContextAccountant — per-component token budget and snapshots (Chapter 10).
 
 The accountant is pure measurement. Given a transcript, the tool schemas
 currently exposed, and any retrieved context, it produces a snapshot with
 per-component token counts and a traffic-light state (green / yellow /
-red). Chapter 8's compactor consumes snapshots to decide when to act.
+red). Chapter 11's compactor consumes snapshots to decide when to act.
 """
 
 from __future__ import annotations

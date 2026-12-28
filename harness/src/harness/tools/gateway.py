@@ -1,4 +1,4 @@
-"""Two fixed tools that reach any number of others (Chapter 13).
+"""Two fixed tools that reach any number of others (Chapter 15).
 
 Changing the tool list between turns changes the start of the prompt, which
 throws away the whole prompt cache. A gateway keeps the list constant: the

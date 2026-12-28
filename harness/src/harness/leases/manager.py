@@ -1,6 +1,6 @@
 """LeaseManager — exclusive-write leases for parallel sub-agents (Chapter 17).
 
-Plus the leased file tools (Appendix F.2): because these acquire / check the
+Plus the leased file tools: because these acquire / check the
 lease manager, they must be async tools. The earlier-draft versions used
 `asyncio.get_event_loop().run_until_complete(...)` inside a sync tool, which
 raises `RuntimeError: This event loop is already running` when dispatched
@@ -119,7 +119,7 @@ class LeaseManager:
 
 
 # ---------------------------------------------------------------------------
-# Leased file tools — Appendix F.2
+# Leased file tools
 # ---------------------------------------------------------------------------
 
 

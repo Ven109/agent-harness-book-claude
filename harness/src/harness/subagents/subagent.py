@@ -1,4 +1,4 @@
-"""SubagentSpec, SubagentResult, and SubagentBudgetExceeded — Chapter 15.
+"""SubagentSpec, SubagentResult, and SubagentBudgetExceeded — Chapter 17.
 
 The sub-agent primitive. A sub-agent is itself an agent running the same loop,
 but with a restricted tool catalog, a bounded context budget, and a structured

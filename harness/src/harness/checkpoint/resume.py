@@ -1,11 +1,11 @@
-"""Resume helpers — Chapter 21.
+"""Resume helpers — Chapter 18.
 
 Two things:
 
   1. `check_pending_tool_calls`: which side-effecting calls were interrupted
      mid-flight. The public surface on `Checkpointer` is
      `pending_tool_calls(...)`; this module wraps it in the dict shape the
-     Chapter 21 example expects and avoids reaching into private attrs.
+     Chapter 18 example expects and avoids reaching into private attrs.
   2. `compute_idempotency_key`: the hashing function the registry uses to
      key side-effecting calls. Exposed here so tools / tests can build the
      same key without duplicating the logic.
@@ -27,7 +27,7 @@ async def check_pending_tool_calls(
 
     The returned shape is a list of dicts with keys
     `call_id`, `tool_name`, `args_json`, `started_at` — matching the
-    example in the Chapter 21 'Checkpointing in the Loop' section.
+    example in the Chapter 18 'Checkpointing in the Loop' section.
     """
     pending: list[PendingToolCall] = await checkpointer.pending_tool_calls(
         session_id

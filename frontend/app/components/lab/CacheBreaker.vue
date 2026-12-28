@@ -31,6 +31,6 @@ const best = computed(() => cost(total - 1000))
       <StatTile label="Read from cache" :value="pct(read / total)" />
       <StatTile label="Compared with appending" :value="`${(cost(read) / best).toFixed(1)}×`" />
     </div>
-    <template #takeaway>{{ changed === 4 ? 'Appending is the cheap case. A harness that only ever appends stays here.' : 'One change near the start makes everything behind it count as new. That is why dynamic tool lists and clocks in the system prompt are expensive.' }}</template>
+    <template #takeaway>{{ changed === 4 ? 'Appending is the cheap case. A harness that only ever appends stays here.' : 'One change near the start makes everything after it count as new. That is why dynamic tool lists and clocks in the system prompt are expensive.' }}</template>
   </LabFrame>
 </template>

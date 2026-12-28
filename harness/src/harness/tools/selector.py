@@ -1,4 +1,4 @@
-"""ToolCatalog + BM25 tool selection (Chapter 12).
+"""ToolCatalog + BM25 tool selection (Chapter 15).
 
 The catalog is *the* durable tool index for a session. It owns:
 

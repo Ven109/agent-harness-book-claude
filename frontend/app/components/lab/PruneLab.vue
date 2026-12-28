@@ -11,7 +11,7 @@ const gen = ref(0)
 const base = [35, 58, 80]
 const score = (g: number, set: Record<string, boolean>) => Math.min(97, base[g]! + sum(parts.filter(p => set[p.key]).map(p => p.gain[g]!)))
 const cost = computed(() => 1 + sum(parts.filter(p => on[p.key]).map(p => p.cost)) / 100)
-const bars = computed(() => parts.filter(p => on[p.key]).map(p => ({ label: `Without: ${p.label.toLowerCase()}`, value: score(gen.value, { ...on, [p.key]: false }), slot: 1 as const, note: p.cost ? `saves ${p.cost} points of cost` : '' })))
+const bars = computed(() => parts.filter(p => on[p.key]).map(p => ({ label: `Without: ${p.label.toLowerCase()}`, value: score(gen.value, { ...on, [p.key]: false }), slot: 1 as const, note: p.cost ? `saves ${(p.cost / 100).toFixed(2)}× per run` : '' })))
 const useless = computed(() => parts.filter(p => on[p.key] && !p.keep && score(gen.value, { ...on, [p.key]: false }) >= score(gen.value, on)))
 </script>
 

@@ -1,9 +1,9 @@
-"""SQLite-backed Checkpointer — Chapter 21.
+"""SQLite-backed Checkpointer — Chapter 18.
 
 Three tables:
 
   - `sessions`:   identity + status + timestamps. No `user_message` or
-                   `system_prompt` columns (editorial-audit fix). The first
+                   `system_prompt` columns. The first
                    user message and system prompt live inside
                    `checkpoints[version=1].transcript_json`; one row per
                    session is correct even though a session has many user

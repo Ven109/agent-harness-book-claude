@@ -1,9 +1,9 @@
 """Provider protocol, ProviderResponse, StreamEvent, `accumulate`.
 
 Introduced in Chapter 2 (sync complete) and promoted to async
-astream/acomplete in Chapter 5. `accumulate` consumes a stream of
+astream/acomplete in Chapter 4. `accumulate` consumes a stream of
 StreamEvents and returns a single ProviderResponse — used by the
-canonical `_one_turn` in Appendix F.1.
+canonical `_one_turn`.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from ..messages import Transcript
 
 
 # ----------------------------------------------------------------------
-# Streaming events (Chapter 5). Normalized across providers so the loop
+# Streaming events (Chapter 4). Normalized across providers so the loop
 # never sees vendor-specific event shapes.
 # ----------------------------------------------------------------------
 

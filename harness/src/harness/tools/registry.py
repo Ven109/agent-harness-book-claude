@@ -1,14 +1,8 @@
-"""ToolRegistry.adispatch — Chapters 4, 6, 14, Appendix F.2.
+"""ToolRegistry: one door for every tool call (Chapters 4, 9 and 18).
 
-- Ch 4 introduces `dispatch` (structured errors, close-match suggestions).
-- Ch 6 adds schema validation + loop detection before dispatch.
-- Ch 14 promotes the primary entry point to async `adispatch` with
-  PermissionManager integration. (The manager itself is in another
-  batch; this registry type-hints it via `typing.TYPE_CHECKING`.)
-- Appendix F.2 settles on `adispatch` as the primary entry point:
-  await `tool.arun` if set, else run `tool.run` on the default
-  thread pool via `asyncio.to_thread` so blocking I/O never stalls
-  the event loop.
+`adispatch` checks the name, the arguments, loops and permissions, and only
+then runs the tool. Synchronous tools run in a thread, so blocking I/O never
+stalls the event loop.
 """
 
 from __future__ import annotations
@@ -96,7 +90,7 @@ class ToolRegistry:
         return [t.schema_for_provider() for t in self.tools.values()]
 
     # ------------------------------------------------------------------
-    # Primary async dispatch (Appendix F.2).
+    # Primary async dispatch.
     # ------------------------------------------------------------------
 
     # snippet: adispatch
@@ -169,7 +163,7 @@ class ToolRegistry:
 
     def _unknown_tool(self, name: str, call_id: str) -> ToolResult:
         # Cutoff=0.5 is deliberately lenient: it matches 'calculator' → 'calc'
-        # (Ch 6's canonical test case). The default 0.6 misses that.
+        # (Ch 4's canonical test case). The default 0.6 misses that.
         close = difflib.get_close_matches(
             name, list(self.tools.keys()), n=1, cutoff=0.5
         )

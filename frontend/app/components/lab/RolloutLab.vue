@@ -43,10 +43,10 @@ const now = computed(() => simulate(tasks.value))
       <LabSlider v-model="change" label="True change in the pass rate" :min="-30" :max="0" :display="change ? `${change} points` : 'none'" />
       <LabSlider v-model="tasks" label="Tasks in your suite" :min="20" :max="400" :step="10" />
     </div>
-    <LineChart :series="[{ name: 'Drop is proven', values: power, slot: 1 }]" :x="sizes" x-label="Tasks" y-label="How often the test proves a drop" :format="n => `${Math.round(n)}%`" :lines="[{ y: 80, label: 'a good target' }]" />
+    <LineChart :series="[{ name: 'Drop is shown', values: power, slot: 1 }]" :x="sizes" x-label="Tasks" y-label="How often the test shows a drop" :format="n => `${Math.round(n)}%`" :lines="[{ y: 80, label: 'a good target' }]" />
     <div class="grid grid-cols-2 gap-4 mt-5">
       <StatTile label="New version looks worse" :value="pct(now.looksWorse)" note="of 400 simulated tests" />
-      <StatTile label="The drop is proven" :value="pct(now.shown)" note="p below 0.05" />
+      <StatTile label="The drop is shown" :value="pct(now.shown)" note="p below 0.05" />
     </div>
     <template #takeaway>
       <span v-if="change === 0">Nothing changed, and still the new version looks worse in {{ pct(now.looksWorse) }} of the tests. That is chance.</span>

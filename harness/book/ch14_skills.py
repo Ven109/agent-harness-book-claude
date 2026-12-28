@@ -25,11 +25,13 @@ def problems(note: str) -> list[str]:
     found = []
     if lines[0] != "Version 1.4":
         found.append("first line")
-    if not all(line.startswith(("Fixed: ", "New: ", "Changed: ")) for line in lines[1:-1]):
+    warning = "Please check invoices from the last 30 days."
+    changes = lines[1:-1] if lines[-1] == warning else lines[1:]
+    if not all(line.startswith(("Fixed: ", "New: ", "Changed: ")) for line in changes):
         found.append("line format")
     if ".py" in note or "()" in note:
         found.append("code names")
-    if lines[-1] != "Please check invoices from the last 30 days.":
+    if lines[-1] != warning:
         found.append("invoice warning")
     return found
 # endsnippet

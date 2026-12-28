@@ -35,7 +35,7 @@ uv run --extra anthropic python book/agent.py --live --dir ~/project-copy --budg
 | `evals/` | running, comparing, removing parts | 6, 21, 22 |
 | `cost/` | prices and budgets | 7, 20 |
 | `sandbox.py` | Docker container per command | 8 |
-| `permissions/` | policies, marking foreign text | 9 |
+| `permissions/` | policies, marking untrusted text | 9 |
 | `context/` | measuring, compaction, handoff | 10, 11, 16 |
 | `memory.py` | notes across sessions | 12 |
 | `skills.py` | instructions loaded on demand | 14 |

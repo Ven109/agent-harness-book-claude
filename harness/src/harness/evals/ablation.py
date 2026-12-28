@@ -1,4 +1,4 @@
-"""Measure what each harness component still contributes (Chapter 21)."""
+"""Measure what each harness component still contributes (Chapter 22)."""
 
 from __future__ import annotations
 

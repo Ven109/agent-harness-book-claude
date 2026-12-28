@@ -1,4 +1,4 @@
-"""MCPClient — stdio-based Model Context Protocol client (Chapter 13).
+"""MCPClient — stdio-based Model Context Protocol client (Chapter 15).
 
 Spawns one or more MCP servers as subprocesses over stdio, initializes the
 session, lists their tools, and exposes a `call()` helper that routes a

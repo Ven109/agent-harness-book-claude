@@ -1,9 +1,9 @@
-"""Wrap MCP-exposed tools as async `Tool` instances (Chapter 13 + Appendix F.2).
+"""Wrap MCP-exposed tools as async `Tool` instances (Chapter 15).
 
 Each MCP tool becomes a `Tool` that sets `arun` — **never** sync `run`
 with an `asyncio.run(...)` inside. Wrapping a coroutine with
-`asyncio.run` inside a sync callback is exactly the bug Appendix F.2
-fixes: when the registry's `adispatch` is already inside an event loop,
+`asyncio.run` inside a sync callback does not
+work: when the registry's `adispatch` is already inside an event loop,
 a nested `asyncio.run(...)` raises `RuntimeError: asyncio.run() cannot be
 called from a running event loop`. Setting `arun` lets the registry
 `await` the coroutine directly.
@@ -56,7 +56,7 @@ def wrap_mcp_tools(
 
     `per_tool_overrides` maps a qualified tool name (e.g.
     `"mcp__fs__read_file"`) to its side-effect set. This is the
-    deployment-specific seam Chapter 14's permission layer leans on.
+    deployment-specific seam Chapter 9's permission layer leans on.
     """
     overrides = {
         name: frozenset(effects) for name, effects in (per_tool_overrides or {}).items()

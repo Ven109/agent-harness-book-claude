@@ -1,4 +1,4 @@
-"""Permission manager, request/outcome types, and built-in policies (Chapter 14).
+"""Permission manager, request/outcome types, and built-in policies (Chapter 9).
 
 A `PermissionManager` is a small pipeline the registry calls before every
 tool dispatch. It holds a policy (a callable that returns an `allow` /
@@ -90,7 +90,7 @@ def by_side_effect(
 
     `filesystem` is advisory — path gating lives in `path_allowlist`. We
     keep it at `allow` by default so composing `path_allowlist` then
-    `by_side_effect` gives the expected behaviour (path check runs first;
+    `by_side_effect` gives the expected behavior (path check runs first;
     side-effect severity applies afterwards).
     """
 

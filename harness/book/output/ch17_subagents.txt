@@ -2,4 +2,4 @@
 one agent                 13        18,512   0.0550
 four helpers               5           124   0.0502
 
-four helpers, $0.10 together: 0 stopped, $0.0434 spent
+four helpers, $0.09 together: 1 stopped, $0.0398 spent

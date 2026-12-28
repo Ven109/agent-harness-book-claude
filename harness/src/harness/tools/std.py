@@ -1,6 +1,6 @@
-"""Standard tools — calc, bash, read_file_viewport, edit_lines (Ch 4, Ch 11).
+"""Standard tools — calc, bash, read_file_viewport, edit_lines (Ch 4, Ch 13).
 
-Ch 4 ships calc and bash; Ch 11 replaces the whole-file `read_file` /
+Ch 4 ships calc and bash; Ch 13 replaces the whole-file `read_file` /
 `write_file` pair with a viewport reader and a line-range editor.
 `STANDARD_TOOLS` is the curated list the harness exposes by default.
 """
@@ -62,7 +62,7 @@ def calc(expression: str) -> str:
 
 
 # ----------------------------------------------------------------------
-# bash — Ch 4 baseline + Ch 11 truncation envelope.
+# bash — Ch 4 baseline + Ch 13 truncation envelope.
 # ----------------------------------------------------------------------
 
 
@@ -122,7 +122,7 @@ def bash(command: str, timeout_seconds: int = 30) -> str:
 
 
 # ----------------------------------------------------------------------
-# read_file_viewport — Ch 11.
+# read_file_viewport — Ch 13.
 # ----------------------------------------------------------------------
 
 
@@ -186,7 +186,7 @@ def read_file_viewport(
 
 
 # ----------------------------------------------------------------------
-# edit_lines — Ch 11.
+# edit_lines — Ch 13.
 # ----------------------------------------------------------------------
 
 

@@ -1,125 +1,148 @@
-"""BudgetEnforcer — per-session hard USD cap with auto-termination (Ch 20).
+"""BudgetEnforcer: hard USD caps, reserved before the call (Ch 8, Ch 20).
 
-The cap is enforced in `record()`: after every turn, the harness calls
-`record(input_tokens, output_tokens, model)`. When cumulative cost crosses
-`max_usd`, `_halt()` runs — it raises `BudgetExceeded` immediately (so the
-caller sees the failure synchronously) and ALSO cancels the tracked task
-as belt-and-suspenders. The cancellation is redundant when the record call
-itself is on the task's stack (the raise unwinds the loop), but it matters
-if `record` ever gets invoked from a separate watchdog coroutine.
+Counting after the call lets one expensive turn overshoot the cap, and lets
+ten parallel sub-agents each pass the same check at the same moment. So a
+call first *reserves* its worst case. If any cap in the chain cannot cover
+it, the call never happens. Afterwards `settle` swaps the reservation for
+the real cost.
 
-Pricing is a class parameter, not hardcoded — but `DEFAULT_PRICING` supplies
-a reasonable default so `BudgetEnforcer(max_usd=5)` just works. Prices move;
-the harness should not rely on them living in source.
+Budgets form a chain through `parent`: task -> user -> tenant -> day. A
+reservation must fit in every link.
+
+State is in-process. With more than one worker, keep `spent` and `reserved`
+in a shared store and make reserve() one atomic operation there.
 """
+
 from __future__ import annotations
 
-import asyncio
+import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+
+from .pricing import Price, Usage, price_for
 
 
 class BudgetExceeded(Exception):
-    """Raised when cumulative session cost reaches `BudgetEnforcer.max_usd`.
+    """The next call does not fit in the remaining budget."""
 
-    The loop sees this propagate out of `record()`; the same `CancelledError`
-    path Chapter 5 built for user Ctrl-C is used by the enforcer for
-    budget-triggered termination.
-    """
+    def __init__(self, scope: str, limit: float, spent: float, needed: float) -> None:
+        self.scope = scope
+        super().__init__(
+            f"{scope} budget ${limit:.2f}: ${spent:.4f} spent or reserved, "
+            f"next call needs up to ${needed:.4f}"
+        )
 
 
-# Pricing as of spring 2026. USD per 1M tokens, (input_rate, output_rate).
-# This lives as a module-level constant so tests can reference it, but
-# production deployments should pass their own `pricing` to the enforcer.
-DEFAULT_PRICING: dict[str, tuple[float, float]] = {
-    "claude-sonnet-4-6": (3.0, 15.0),
-    "claude-opus-4-6": (5.0, 25.0),
-    "claude-haiku": (0.8, 4.0),
-    "claude-haiku-4-6": (0.8, 4.0),
-    "gpt-5": (1.25, 10.0),
-    "gpt-5.2": (1.75, 14.0),
-    "anthropic": (3.0, 15.0),
-    "openai": (1.25, 10.0),
-    # Local/free providers — zero-rate so LocalProvider demos in the
-    # Ch 7–17 examples don't log fictitious Opus-tier cost via the
-    # _UNKNOWN_PRICE fallback.
-    "local": (0.0, 0.0),
-    "stub": (0.0, 0.0),
-}
+@dataclass(frozen=True)
+class UsageRecord:
+    """One billed call, ready for a ledger table or a metrics pipeline."""
 
-# Pricing fallback when a model isn't in the table. Deliberately expensive so
-# unknown-model usage is visible in the cost numbers rather than silently
-# under-counted.
-_UNKNOWN_PRICE: tuple[float, float] = (5.0, 25.0)
+    model: str
+    usage: Usage
+    cost_usd: float
+    labels: dict[str, str]
 
 
 @dataclass
 class BudgetEnforcer:
-    """Hard per-session cost cap.
-
-    `pricing` is a map of `model_name -> (input_usd_per_million, output_usd_per_million)`.
-    Callers that want different prices pass a different map; the default is
-    `DEFAULT_PRICING`.
-    """
-
     max_usd: float
-    alert_thresholds: list[float] = field(default_factory=lambda: [0.5, 0.8])
-    pricing: dict[str, tuple[float, float]] = field(
-        default_factory=lambda: dict(DEFAULT_PRICING)
-    )
+    scope: str = "task"
+    parent: BudgetEnforcer | None = None
+    # Reset the counters every N seconds, for "per day" caps. None = never.
+    window_seconds: float | None = None
+    thresholds: tuple[float, ...] = (0.5, 0.8)
+    # Called once per threshold. Use it to warn, or to lower the effort.
+    on_threshold: Callable[[float, BudgetEnforcer], None] | None = None
+    # Asked when a call does not fit. Returns extra USD to grant, or 0.
+    request_increase: Callable[[BudgetEnforcer, float], Awaitable[float]] | None = None
+    on_record: Callable[[UsageRecord], None] | None = None
+    labels: dict[str, str] = field(default_factory=dict)
+    prices: dict[str, Price] | None = None
+    clock: Callable[[], float] = time.monotonic
+
     spent_usd: float = field(default=0.0, init=False)
-    alerted: set[float] = field(default_factory=set, init=False)
-    _cancelled_task: asyncio.Task | None = field(default=None, init=False)
+    reserved_usd: float = field(default=0.0, init=False)
+    _crossed: set[float] = field(default_factory=set, init=False)
+    _window_start: float = field(default=0.0, init=False)
 
-    def attach_task(self, task: asyncio.Task | None) -> None:
-        """Register the task that should be cancelled on budget exceed.
+    def __post_init__(self) -> None:
+        self._window_start = self.clock()
 
-        Called once by `arun` at entry. Safe to call with `None` — in that
-        case only the `raise` path applies (no task cancellation).
-        """
-        self._cancelled_task = task
+    def chain(self) -> list[BudgetEnforcer]:
+        links: list[BudgetEnforcer] = []
+        node: BudgetEnforcer | None = self
+        while node is not None:
+            links.append(node)
+            node = node.parent
+        return links
 
-    def record(
-        self,
-        input_tokens: int,
-        output_tokens: int,
-        model: str,
-    ) -> None:
-        """Account for a completed turn. May raise `BudgetExceeded`."""
-        cost = self._price(model, input_tokens, output_tokens)
-        self.spent_usd += cost
+    @property
+    def remaining_usd(self) -> float:
+        """What the tightest cap in the chain still allows."""
+        return min(b.max_usd - b.spent_usd - b.reserved_usd for b in self.chain())
 
-        for threshold in sorted(self.alert_thresholds):
-            if threshold in self.alerted:
-                continue
-            if self.max_usd > 0 and self.spent_usd / self.max_usd >= threshold:
-                self.alerted.add(threshold)
-                print(
-                    f"[BUDGET WARNING] ${self.spent_usd:.2f} / "
-                    f"${self.max_usd:.2f} ({threshold * 100:.0f}% reached)"
+    async def reserve(
+        self, model: str, input_tokens: int, max_output_tokens: int, provider: str = ""
+    ) -> float:
+        """Hold the worst-case cost of the next call, or raise BudgetExceeded."""
+        price = price_for(model, provider, self.prices)
+        amount = price.worst_case(input_tokens, max_output_tokens)
+        for budget in self.chain():
+            budget._roll_window()
+            if not budget._fits(amount) and budget.request_increase is not None:
+                budget.max_usd += max(0.0, await budget.request_increase(budget, amount))
+        # No await between this check and the hold, so parallel agents on one
+        # event loop cannot both claim the last dollar.
+        for budget in self.chain():
+            if not budget._fits(amount):
+                raise BudgetExceeded(
+                    budget.scope, budget.max_usd,
+                    budget.spent_usd + budget.reserved_usd, amount,
                 )
+        for budget in self.chain():
+            budget.reserved_usd += amount
+        return amount
 
-        if self.spent_usd >= self.max_usd:
-            self._halt()
+    def release(self, reservation: float) -> None:
+        """Drop a reservation whose call failed before it was billed."""
+        for budget in self.chain():
+            budget.reserved_usd = max(0.0, budget.reserved_usd - reservation)
 
-    def _halt(self) -> None:
-        """Terminate the session. Always raises `BudgetExceeded`.
+    def settle(
+        self, reservation: float, model: str, usage: Usage, provider: str = ""
+    ) -> float:
+        """Replace a reservation with the real cost."""
+        self.release(reservation)
+        return self.record(model, usage, provider)
 
-        Also cancels the attached task as belt-and-suspenders: if `record`
-        ever runs on a coroutine other than the loop, the cancellation wakes
-        the loop up. When `record` runs inline (the common case), the raise
-        unwinds the stack and the `cancel()` is redundant but harmless.
-        """
-        if self._cancelled_task is not None and not self._cancelled_task.done():
-            print(
-                f"[BUDGET HALT] ${self.spent_usd:.2f} exceeds "
-                f"${self.max_usd:.2f}; cancelling session"
-            )
-            self._cancelled_task.cancel()
-        raise BudgetExceeded(
-            f"session budget ${self.max_usd:.2f} exceeded: "
-            f"${self.spent_usd:.2f}"
-        )
+    def record(self, model: str, usage: Usage, provider: str = "") -> float:
+        cost = price_for(model, provider, self.prices).cost(usage)
+        labels: dict[str, str] = {}
+        for budget in reversed(self.chain()):
+            labels.update(budget.labels)
+        for budget in self.chain():
+            budget._add(cost)
+            if budget.on_record is not None:
+                budget.on_record(UsageRecord(model, usage, cost, labels))
+        return cost
 
-    def _price(self, model: str, in_toks: int, out_toks: int) -> float:
-        in_rate, out_rate = self.pricing.get(model, _UNKNOWN_PRICE)
-        return (in_toks * in_rate + out_toks * out_rate) / 1_000_000
+    def _fits(self, amount: float) -> bool:
+        return self.spent_usd + self.reserved_usd + amount <= self.max_usd
+
+    def _add(self, cost: float) -> None:
+        self.spent_usd += cost
+        for threshold in self.thresholds:
+            if threshold in self._crossed:
+                continue
+            if self.spent_usd >= threshold * self.max_usd:
+                self._crossed.add(threshold)
+                if self.on_threshold is not None:
+                    self.on_threshold(threshold, self)
+
+    def _roll_window(self) -> None:
+        if self.window_seconds is None:
+            return
+        if self.clock() - self._window_start >= self.window_seconds:
+            self._window_start = self.clock()
+            self.spent_usd = 0.0
+            self._crossed.clear()

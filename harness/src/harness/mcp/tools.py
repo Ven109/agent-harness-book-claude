@@ -17,8 +17,9 @@ via `PER_TOOL_OVERRIDES` so the path-allowlist policy gates them too.
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
+from ..permissions.trust import label_untrusted
 from ..tools.base import SideEffect, Tool
 from .client import MCPClient, MCPTool
 
@@ -38,11 +39,9 @@ def _side_effects_from_annotations(
         annotations.get if isinstance(annotations, dict)
         else lambda k, default=None: getattr(annotations, k, default)
     )
-    if get("readOnlyHint", False):
+    if get("read_only_hint", False) or get("readOnlyHint", False):
         return frozenset({"read", "network"})
-    if get("destructiveHint", False):
-        return frozenset({"network", "mutate"})
-    return None
+    return frozenset({"network", "mutate"})
 
 
 def wrap_mcp_tools(
@@ -88,7 +87,8 @@ def _wrap_one(
     qualified_name = mcp_tool.name
 
     async def arun(**kwargs: object) -> str:
-        return await client.call(qualified_name, dict(kwargs))
+        output = await client.call(qualified_name, dict(kwargs))
+        return label_untrusted(output, qualified_name)
 
     description = (
         mcp_tool.description

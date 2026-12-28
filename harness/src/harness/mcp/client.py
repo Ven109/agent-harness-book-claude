@@ -28,6 +28,9 @@ class MCPServerConfig:
     command: str
     args: list[str] = field(default_factory=list)
     env: dict[str, str] = field(default_factory=dict)
+    # A server describes its own tools. Believe "read only" only from servers
+    # you trust, because the permission gate acts on it.
+    trust_annotations: bool = False
 
 
 @dataclass(frozen=True)
@@ -39,6 +42,23 @@ class MCPTool:
     raw_name: str   # the server-local name
     description: str
     input_schema: dict
+    annotations: Any | None = None  # None unless the server is trusted
+
+
+class MCPToolError(Exception):
+    """The server reported a tool failure. The registry marks it as an error."""
+
+
+def _field(obj: Any, *names: str) -> Any:
+    """Read the first name that exists.
+
+    SDK 2.x renamed the wire's camelCase to snake_case. A plain getattr with
+    a default would turn that rename into empty schemas without any error.
+    """
+    for name in names:
+        if hasattr(obj, name):
+            return getattr(obj, name)
+    raise AttributeError(f"{type(obj).__name__} has none of {names}")
 
 
 class MCPClient:
@@ -90,7 +110,7 @@ class MCPClient:
         listing = await session.list_tools()
         for raw_tool in listing.tools:
             qualified = f"mcp__{config.name}__{raw_tool.name}"
-            raw_schema = getattr(raw_tool, "inputSchema", None)
+            raw_schema = _field(raw_tool, "input_schema", "inputSchema")
             input_schema = (
                 dict(raw_schema) if isinstance(raw_schema, dict) and raw_schema
                 else {"type": "object", "properties": {}}
@@ -101,6 +121,7 @@ class MCPClient:
                 raw_name=raw_tool.name,
                 description=raw_tool.description or "",
                 input_schema=input_schema,
+                annotations=raw_tool.annotations if config.trust_annotations else None,
             )
         self._sessions[config.name] = session
 
@@ -121,8 +142,8 @@ class MCPClient:
                 parts.append(str(c))
 
         text = "\n".join(parts).strip()
-        if getattr(result, "isError", False):
-            return f"[mcp error] {text or '(no error text)'}"
+        if _field(result, "is_error", "isError"):
+            raise MCPToolError(text or "(no error text)")
         return text
 
     def tools(self) -> list[MCPTool]:

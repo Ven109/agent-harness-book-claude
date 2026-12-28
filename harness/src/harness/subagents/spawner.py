@@ -16,8 +16,10 @@ from dataclasses import dataclass, field
 
 from ..agent import AgentRunResult, arun
 from ..context.accountant import ContextAccountant, ContextBudget
+from ..cost.enforcer import BudgetEnforcer, BudgetExceeded
 from ..observability.context import get_current_session_context
 from ..observability.tracing import SessionContext, span
+from ..permissions.manager import PermissionManager
 from ..providers.base import Provider
 from ..tools.selector import ToolCatalog
 from .subagent import SubagentBudgetExceeded, SubagentResult, SubagentSpec
@@ -34,6 +36,10 @@ class SubagentSpawner:
     provider: Provider
     catalog: ToolCatalog
     max_subagents_per_session: int = 5
+    # Shared with the parent on purpose. A sub-agent that skips the gate or
+    # the budget is a way around both.
+    permission_manager: PermissionManager | None = None
+    budget_enforcer: BudgetEnforcer | None = None
     _spawn_count: int = field(default=0, init=False)
 
     @property
@@ -57,6 +63,7 @@ class SubagentSpawner:
                 f"spawn budget of {self.max_subagents_per_session} exhausted"
             )
         self._spawn_count += 1
+        number = self._spawn_count  # parallel spawns change the counter
 
         # Restrict the catalog to the tools the sub-agent is allowed.
         allowed_names = set(spec.tools_allowed)
@@ -74,7 +81,7 @@ class SubagentSpawner:
             parent_ctx = get_current_session_context()
         except RuntimeError:
             parent_ctx = SessionContext()
-        sub_ctx = parent_ctx.subagent(agent_id=f"sub-{self._spawn_count}")
+        sub_ctx = parent_ctx.subagent(agent_id=f"sub-{number}")
 
         system = spec.system_override or _default_subagent_system(spec)
 
@@ -100,8 +107,12 @@ class SubagentSpawner:
                     system=system,
                     accountant=accountant,
                     session_context=sub_ctx,
+                    max_iterations=spec.max_iterations,
+                    tools_per_turn=max(1, len(allowed_tools)),
+                    permission_manager=self.permission_manager,
+                    budget_enforcer=self.budget_enforcer,
                 )
-            except SubagentBudgetExceeded:
+            except (SubagentBudgetExceeded, BudgetExceeded):
                 # Budget failures propagate — they are not a sub-agent result.
                 raise
             except Exception as e:  # noqa: BLE001 — surface any failure as error

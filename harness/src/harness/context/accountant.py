@@ -9,6 +9,7 @@ red). Chapter 8's compactor consumes snapshots to decide when to act.
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -24,6 +25,8 @@ from ..messages import (
     Transcript,
 )
 
+
+log = logging.getLogger(__name__)
 
 Component = Literal["system", "tools", "history", "retrieved", "headroom"]
 
@@ -80,7 +83,12 @@ class ContextAccountant:
         budget: ContextBudget | None = None,
     ) -> None:
         self._encoding_name = encoding_name
-        self._encoding = tiktoken.get_encoding(encoding_name)
+        try:
+            self._encoding = tiktoken.get_encoding(encoding_name)
+        except Exception as e:  # noqa: BLE001 - tiktoken downloads its tables
+            log.warning("tiktoken unavailable (%s); counting 4 chars per token",
+                        type(e).__name__)
+            self._encoding = None
         self.budget = budget or ContextBudget()
 
     # ------------------------------------------------------------------
@@ -91,7 +99,10 @@ class ContextAccountant:
         """Count tokens in a string with the accountant's encoding."""
         if not s:
             return 0
-        return len(self._encoding.encode(s))
+        if self._encoding is None:
+            return (len(s) + 3) // 4
+        # Tool output may contain text that looks like a special token.
+        return len(self._encoding.encode(s, disallowed_special=()))
 
     # ------------------------------------------------------------------
     # Snapshot of current context usage.
@@ -136,9 +147,9 @@ class ContextAccountant:
                 )
             case ToolResult(content=c):
                 return self.count_tokens(c) + _TOOL_RESULT_OVERHEAD_TOKENS
-            case ReasoningBlock(text=t):
+            case ReasoningBlock(text=t, metadata=meta):
                 # Reasoning blocks count against history only when the adapter
                 # preserves them across turns (Anthropic with thinking+tools).
-                # The token weight is the text itself — signatures are opaque
-                # and negligible.
-                return self.count_tokens(t)
+                # The visible text is often empty or a summary, so prefer the
+                # provider's own count when it reports one.
+                return max(self.count_tokens(t), int(meta.get("provider_tokens", 0)))

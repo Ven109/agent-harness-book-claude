@@ -167,7 +167,7 @@ class Checkpointer:
     async def save_checkpoint(
         self,
         session_id: str,
-        transcript: list[dict],
+        transcript: dict,
         plan: dict | None,
         budget_spent_usd: float,
     ) -> int:
@@ -320,6 +320,28 @@ class Checkpointer:
                 "status": row["status"],
             }
 
+    # snippet: find_unsaved_call
+    async def find_unsaved_call(self, session_id: str, key: str) -> dict | None:
+        """A matching call that no checkpoint contains yet, or None.
+
+        Only these calls are ambiguous after a crash. Once a checkpoint holds
+        the result, the model has seen it, and repeating the call is a
+        decision rather than an accident. Without that limit, editing a file
+        back to an earlier version would silently do nothing.
+        """
+        async with self._lock:
+            row = self._conn.execute(
+                "SELECT call_id, result_text, status FROM tool_calls "
+                "WHERE session_id = ? AND idempotency_key = ? "
+                "AND status IN ('issued', 'completed') "
+                "AND started_at > COALESCE((SELECT MAX(created_at) "
+                "    FROM checkpoints WHERE session_id = ?), '') "
+                "ORDER BY started_at DESC LIMIT 1",
+                (session_id, key, session_id),
+            ).fetchone()
+        return dict(row) if row is not None else None
+    # endsnippet
+
     async def pending_tool_calls(
         self, session_id: str
     ) -> list[PendingToolCall]:
@@ -366,50 +388,3 @@ class Checkpointer:
             self._conn.close()
         except sqlite3.ProgrammingError:
             pass
-
-
-# ---------------------------------------------------------------------------
-# Serialization helpers — used by arun to shape checkpoint payloads.
-# ---------------------------------------------------------------------------
-#
-# The helpers live in this module because they are paired with the
-# `save_checkpoint` contract. They are deliberately tolerant of partial
-# shapes so tests can exercise the checkpointer without constructing a full
-# transcript. In production, `Transcript.to_dict()` / `Plan.to_dict()`
-# provide the canonical shapes.
-
-
-def _serialize_transcript(transcript: object) -> list[dict]:
-    """Best-effort transcript serialization.
-
-    Prefers the transcript's own `to_dict()` if present (the canonical
-    Chapter 3 shape). Falls back to introspecting `.messages` and each
-    message's `.to_dict()`.
-    """
-    if hasattr(transcript, "to_dict") and callable(transcript.to_dict):
-        result = transcript.to_dict()
-        if isinstance(result, list):
-            return result
-        if isinstance(result, dict) and "messages" in result:
-            messages = result["messages"]
-            if isinstance(messages, list):
-                return messages
-    messages = getattr(transcript, "messages", None)
-    if messages is None:
-        return []
-    serialized: list[dict] = []
-    for msg in messages:
-        if hasattr(msg, "to_dict") and callable(msg.to_dict):
-            serialized.append(msg.to_dict())
-        else:
-            serialized.append({"repr": repr(msg)})
-    return serialized
-
-
-def _serialize_plan(plan: object | None) -> dict | None:
-    """Best-effort plan serialization. Returns None if `plan` is None."""
-    if plan is None:
-        return None
-    if hasattr(plan, "to_dict") and callable(plan.to_dict):
-        return plan.to_dict()
-    return {"repr": repr(plan)}

@@ -41,7 +41,7 @@ from .base import (
 )
 
 
-ReasoningEffort = Literal["minimal", "low", "medium", "high"]
+ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 
 
 class OpenAIProvider(Provider):
@@ -51,9 +51,9 @@ class OpenAIProvider(Provider):
 
     def __init__(
         self,
-        model: str = "gpt-5",
+        model: str = "gpt-6.2-sol",
         client: Any | None = None,
-        max_output_tokens: int = 4096,
+        max_output_tokens: int = 16_000,
         reasoning_effort: ReasoningEffort | None = None,
     ) -> None:
         self.model = model
@@ -117,6 +117,8 @@ class OpenAIProvider(Provider):
         input_tokens = 0
         output_tokens = 0
         reasoning_tokens = 0
+        cached_tokens = 0
+        stop_reason = "end_turn"
 
         async for event in stream:
             et = getattr(event, "type", None)
@@ -185,12 +187,25 @@ class OpenAIProvider(Provider):
                 continue
 
             # Final event carries usage.
-            if et == "response.completed":
+            if et in ("response.failed", "error"):
+                failed = getattr(event, "response", None)
+                detail = getattr(failed, "error", None) or getattr(event, "message", "")
+                raise RuntimeError(f"OpenAI response failed: {detail}")
+
+            if et in ("response.completed", "response.incomplete"):
                 response = getattr(event, "response", None)
+                if et == "response.incomplete":
+                    details = getattr(response, "incomplete_details", None)
+                    why = getattr(details, "reason", None)
+                    stop_reason = (
+                        "refusal" if why == "content_filter" else "max_tokens"
+                    )
                 usage = getattr(response, "usage", None) if response else None
                 if usage is not None:
                     input_tokens = getattr(usage, "input_tokens", 0) or 0
                     output_tokens = getattr(usage, "output_tokens", 0) or 0
+                    in_details = getattr(usage, "input_tokens_details", None)
+                    cached_tokens = getattr(in_details, "cached_tokens", 0) or 0
                     # Responses breaks reasoning tokens out on
                     # usage.output_tokens_details.reasoning_tokens; it's a
                     # subset of output_tokens, not additive.
@@ -215,6 +230,8 @@ class OpenAIProvider(Provider):
             output_tokens=output_tokens,
             reasoning_tokens=reasoning_tokens,
             reasoning_metadata=reasoning_payload,
+            cache_read_tokens=cached_tokens,
+            stop_reason=stop_reason,
         )
 
     async def acomplete(
@@ -328,3 +345,5 @@ def _block_to_openai(block: Block) -> dict:
             }
         case ToolResult(call_id=i, content=c):
             return {"type": "function_call_output", "call_id": i, "output": c}
+        case ReasoningBlock(metadata=meta):
+            return {"type": "reasoning", "items": meta.get("openai_items") or []}

@@ -45,6 +45,17 @@ def calc(expression: str) -> str:
             raise ValueError(
                 f"forbidden in expression: {type(node).__name__}"
             )
+        if isinstance(node, ast.Constant) and not isinstance(node.value, (int, float)):
+            raise ValueError("only numbers are allowed")
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            # 9**9**9 would pin a CPU for hours; a literal exponent cannot.
+            exponent = node.right
+            if not (isinstance(exponent, ast.Constant)
+                    and isinstance(exponent.value, (int, float))
+                    and abs(exponent.value) <= 1000):
+                raise ValueError("exponent must be a literal between 0 and 1000")
+        if isinstance(node, ast.operator) and isinstance(node, (ast.LShift, ast.RShift)):
+            raise ValueError("shift operators are not allowed")
     return str(
         eval(compile(tree, "<expr>", mode="eval"), {"__builtins__": {}}, {})
     )
@@ -60,7 +71,7 @@ BASH_STDERR_LIMIT = BASH_OUTPUT_LIMIT // 2
 BASH_TIMEOUT_CAP = 300  # seconds
 
 
-@tool(side_effects={"read", "network"})
+@tool(side_effects={"network", "mutate"})  # a shell can do anything
 def bash(command: str, timeout_seconds: int = 30) -> str:
     """Run a shell command in the current working directory.
 
@@ -220,6 +231,10 @@ def edit_lines(
         raise ValueError(
             f"end_line {end_line} out of range ({start_line - 1}..{total})"
         )
+
+    # Appending to a file with no final newline must not glue two lines together.
+    if start_line == total + 1 and lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
 
     s = start_line - 1
     e = end_line  # slice end is exclusive of end_line — works for deletes too

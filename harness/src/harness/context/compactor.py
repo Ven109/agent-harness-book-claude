@@ -1,6 +1,6 @@
 """Compactor — observation masking + LLM summarization (Chapter 8).
 
-Red/emergency state triggers compaction. Two layers, applied in order:
+Red state triggers compaction. Two layers, applied in order:
 
 1. **Observation masking** — cheap and reversible. Replace the content of
    older `ToolResult` blocks with a pointer; the tool *call* stays in place.
@@ -24,7 +24,15 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
-from ..messages import Message, TextBlock, ToolCall, ToolResult, Transcript
+from ..cost.pricing import Usage
+from ..messages import (
+    Message,
+    ReasoningBlock,
+    TextBlock,
+    ToolCall,
+    ToolResult,
+    Transcript,
+)
 from ..providers.base import Provider
 from .accountant import ContextAccountant
 
@@ -77,8 +85,7 @@ class ToolCallLogEntry:
 class CompactionResult:
     masking_tokens_freed: int = 0
     summarization_turns_replaced: int = 0
-    summarization_input_tokens: int = 0
-    summarization_output_tokens: int = 0
+    summarization_usage: Usage | None = None
     final_state: str = "green"
 
 
@@ -121,6 +128,9 @@ def mask_older_results(
             content=new_content,
             is_error=block.is_error,
         )
+        saved = original_tokens - accountant.count_tokens(new_content)
+        if saved <= 0:
+            continue  # the placeholder would be longer than the result
         old_message = transcript.messages[mi]
         new_blocks = list(old_message.blocks)
         new_blocks[bi] = new_block
@@ -130,8 +140,24 @@ def mask_older_results(
             created_at=old_message.created_at,
             id=old_message.id,
         )
-        freed += original_tokens - accountant.count_tokens(new_content)
+        freed += saved
     return freed
+
+
+def _starts_with_result(message: Message) -> bool:
+    return bool(message.blocks) and isinstance(message.blocks[0], ToolResult)
+
+
+def drop_reasoning(transcript: Transcript) -> None:
+    """Remove reasoning after history was rewritten.
+
+    Providers tie reasoning to the exact conversation it came from. Once an
+    earlier turn changes, replaying it is an error, so it goes entirely.
+    """
+    for message in transcript.messages:
+        message.blocks = [
+            b for b in message.blocks if not isinstance(b, ReasoningBlock)
+        ]
 
 
 def _render_message_for_summary(m: Message) -> list[str]:
@@ -202,28 +228,30 @@ class Compactor:
 
         snap = self.accountant.snapshot(transcript, tools=tools)
         result.final_state = snap.state
-        if snap.state not in {"red", "emergency"}:
+        if snap.state != "red":
             return result
 
         freed = mask_older_results(
             transcript, self.keep_recent_results, self.accountant
         )
         result.masking_tokens_freed = freed
+        if freed:
+            drop_reasoning(transcript)
         snap = self.accountant.snapshot(transcript, tools=tools)
         result.final_state = snap.state
-        if snap.state not in {"red", "emergency"}:
+        if snap.state != "red":
             return result
 
         summary = await self._summarize_prefix(transcript)
         if summary is not None:
-            turns_replaced, in_tok, out_tok = summary
+            turns_replaced, usage = summary
             result.summarization_turns_replaced = turns_replaced
-            result.summarization_input_tokens = in_tok
-            result.summarization_output_tokens = out_tok
+            result.summarization_usage = usage
+            drop_reasoning(transcript)
 
         snap = self.accountant.snapshot(transcript, tools=tools)
         result.final_state = snap.state
-        if snap.state in {"red", "emergency"}:
+        if snap.state == "red":
             log.warning(
                 "compaction could not bring transcript under red threshold "
                 "(state=%s, utilization=%.2f)",
@@ -234,18 +262,22 @@ class Compactor:
     async def _summarize_prefix(
         self,
         transcript: Transcript,
-    ) -> tuple[int, int, int] | None:
+    ) -> tuple[int, Usage] | None:
         """Replace the mid-transcript prefix with a single synthetic summary.
 
         Preserves the first user message verbatim and the last
         `keep_recent_turns_on_summary` messages. Returns
-        (turns_replaced, input_tokens, output_tokens), or None if there
-        isn't enough prefix to summarize.
+        (turns_replaced, usage), or None if there isn't enough prefix to
+        summarize.
         """
         if len(transcript.messages) <= self.keep_recent_turns_on_summary + 1:
             return None
 
         prefix_end = len(transcript.messages) - self.keep_recent_turns_on_summary
+        # Never cut between a tool call and its results: a result whose call
+        # was summarized away makes the next request invalid.
+        while prefix_end > 1 and _starts_with_result(transcript.messages[prefix_end]):
+            prefix_end -= 1
         prefix_to_summarize = transcript.messages[1:prefix_end]
         if not prefix_to_summarize:
             return None
@@ -271,8 +303,13 @@ class Compactor:
             f"Summarize this conversation.\n\n{rendered}{tool_log_block}"
         ))
 
-        response = await self._provider_complete(sub_transcript)
-        summary_text = response.text or "(empty summary)"
+        response = await self.provider.acomplete(sub_transcript, tools=[])
+        if not response.text or response.stop_reason != "end_turn":
+            # Replacing real history with a missing or cut-off summary is worse
+            # than staying over the threshold. Keep the history.
+            log.warning("summary unusable (stop_reason=%s)", response.stop_reason)
+            return 0, response.usage
+        summary_text = response.text
 
         summary_message = Message.user_text(
             f"[session summary — {len(prefix_to_summarize)} turns replaced]\n"
@@ -280,15 +317,4 @@ class Compactor:
         )
         transcript.messages[1:prefix_end] = [summary_message]
 
-        return (
-            len(prefix_to_summarize),
-            response.input_tokens,
-            response.output_tokens,
-        )
-
-    async def _provider_complete(self, transcript: Transcript):
-        """Call the provider, preferring an async completion method if exposed."""
-        acomplete = getattr(self.provider, "acomplete", None)
-        if acomplete is not None:
-            return await acomplete(transcript, tools=[])
-        return self.provider.complete(transcript, tools=[])
+        return len(prefix_to_summarize), response.usage

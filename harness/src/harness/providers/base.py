@@ -12,6 +12,7 @@ import json
 from dataclasses import dataclass, field
 from typing import AsyncIterator, Literal, Protocol, runtime_checkable
 
+from ..cost.pricing import Usage
 from ..messages import Transcript
 
 
@@ -61,6 +62,9 @@ class Completed:
     output_tokens: int
     reasoning_tokens: int = 0  # subset of output_tokens, broken out for accounting
     reasoning_metadata: dict = field(default_factory=dict)  # provider-specific
+    cache_read_tokens: int = 0   # subset of input_tokens
+    cache_write_tokens: int = 0  # subset of input_tokens
+    stop_reason: str = "end_turn"  # normalized; see ProviderResponse
     kind: Literal["completed"] = "completed"
 
 
@@ -92,8 +96,8 @@ class ToolCallRef:
 class ProviderResponse:
     """A provider's response to one complete() call.
 
-    Either ``text`` or ``tool_calls`` is populated — text for a final
-    answer, a non-empty tuple for one or more tool invocations. Providers
+    ``tool_calls`` is empty for a final answer. A tool-call turn may also
+    carry ``text``: models often say what they are about to do. Providers
     routinely batch multiple tool calls in a single response (OpenAI
     Responses, Anthropic Messages, and many OpenAI-compatible local servers
     that don't honor ``parallel_tool_calls=False``). The tuple preserves
@@ -103,6 +107,10 @@ class ProviderResponse:
     accompany either a text answer or a tool-call batch. Token counts come
     from the provider's own accounting where available; ``reasoning_tokens``
     is a subset of ``output_tokens`` broken out for cost attribution.
+
+    ``input_tokens`` is the whole prompt, cached or not. The two cache counts
+    are subsets of it. ``stop_reason`` is normalized to ``end_turn``,
+    ``tool_use``, ``max_tokens`` or ``refusal``; anything else passes through.
     """
 
     text: str | None = None
@@ -112,6 +120,16 @@ class ProviderResponse:
     input_tokens: int = 0
     output_tokens: int = 0
     reasoning_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    stop_reason: str = "end_turn"
+
+    @property
+    def usage(self) -> Usage:
+        return Usage(
+            self.input_tokens, self.output_tokens,
+            self.cache_read_tokens, self.cache_write_tokens,
+        )
 
     @property
     def is_tool_call(self) -> bool:
@@ -194,10 +212,7 @@ async def accumulate(stream: AsyncIterator[StreamEvent]) -> ProviderResponse:
     last_opened_id: str | None = None
     orphan_counter = 0
 
-    input_tokens = 0
-    output_tokens = 0
-    reasoning_tokens = 0
-    reasoning_metadata: dict = {}
+    completed = Completed(0, 0)
 
     async for event in stream:
         match event:
@@ -233,12 +248,8 @@ async def accumulate(stream: AsyncIterator[StreamEvent]) -> ProviderResponse:
                     tool_ids_in_order.append(target_id)
                     last_opened_id = target_id
                 tool_entries[target_id]["args_buffer"] += frag
-            case Completed(input_tokens=it, output_tokens=ot,
-                           reasoning_tokens=rt,
-                           reasoning_metadata=rmeta):
-                input_tokens, output_tokens = it, ot
-                reasoning_tokens = rt
-                reasoning_metadata = dict(rmeta)
+            case Completed():
+                completed = event
 
     reasoning_text = "".join(reasoning_parts) if reasoning_parts else None
 
@@ -253,21 +264,16 @@ async def accumulate(stream: AsyncIterator[StreamEvent]) -> ProviderResponse:
             args = {"_raw": entry["args_buffer"]}
         tool_calls.append(ToolCallRef(id=tid, name=entry["name"], args=args))
 
-    if tool_calls:
-        return ProviderResponse(
-            tool_calls=tuple(tool_calls),
-            reasoning_text=reasoning_text,
-            reasoning_metadata=reasoning_metadata,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            reasoning_tokens=reasoning_tokens,
-        )
-
+    text = "".join(text_parts)
     return ProviderResponse(
-        text="".join(text_parts),
+        text=text if text or not tool_calls else None,
+        tool_calls=tuple(tool_calls),
         reasoning_text=reasoning_text,
-        reasoning_metadata=reasoning_metadata,
-        input_tokens=input_tokens,
-        output_tokens=output_tokens,
-        reasoning_tokens=reasoning_tokens,
+        reasoning_metadata=dict(completed.reasoning_metadata),
+        input_tokens=completed.input_tokens,
+        output_tokens=completed.output_tokens,
+        reasoning_tokens=completed.reasoning_tokens,
+        cache_read_tokens=completed.cache_read_tokens,
+        cache_write_tokens=completed.cache_write_tokens,
+        stop_reason=completed.stop_reason,
     )
